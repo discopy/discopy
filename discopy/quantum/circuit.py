@@ -72,7 +72,7 @@ from collections.abc import Mapping
 
 from discopy import messages, tensor, frobenius
 from discopy.cat import factory
-from discopy.matrix import backend
+from discopy.matrix import backend as array_backend
 from discopy.tensor import Dim, Tensor
 from discopy.utils import assert_isinstance, deprecated_alias, factory_name
 
@@ -400,7 +400,7 @@ class Circuit(tensor.Diagram[complex]):
         if mixed or self.is_mixed:
             return self.init_and_discard().eval(mixed=True).array.real
         state = (Ket(*(len(self.dom) * [0])) >> self).eval()
-        with backend() as np:
+        with array_backend() as np:
             return np.absolute(state.array) ** 2
 
     def to_tn(self, mixed=False):
@@ -522,7 +522,7 @@ class Circuit(tensor.Diagram[complex]):
                 q_offset = left.count(qubit)
                 utensor = box.array
                 node1 = tn.Node(utensor + 0j, 'q1_' + str(box))
-                with backend() as np:
+                with array_backend() as np:
                     node2 = tn.Node(np.conj(utensor) + 0j, 'q2_' + str(box))
 
                 for i in range(len(box.dom)):
@@ -866,7 +866,7 @@ class Box(tensor.Box[complex], Circuit):
     def array(self):
         """ The array of a quantum box. """
         if self.data is not None:
-            with backend() as np:
+            with array_backend() as np:
                 return np.array(self.data, dtype=complex).reshape(tuple(
                     obj.dim for obj in self.dom.inside + self.cod.inside))
 

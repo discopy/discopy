@@ -94,6 +94,8 @@ Changes since [`1.2.2`](https://github.com/discopy/discopy/releases/tag/1.2.2).
 - `grammar.categorial.cat2ty` on brackets, features and associativity
   ([#529]).
 - Drawing controlled gates ([#439]) and discards ([#514]).
+- `quantum.circuit` imports the `matrix.backend` context manager as
+  `array_backend`, so `Circuit.eval(backend=)` no longer shadows it ([#553]).
 
 ### Project
 
@@ -171,6 +173,7 @@ for the changelog of `1.2.1` and earlier.
 [#514]: https://github.com/discopy/discopy/pull/514
 [#529]: https://github.com/discopy/discopy/pull/529
 [#532]: https://github.com/discopy/discopy/pull/532
+[#553]: https://github.com/discopy/discopy/pull/553
 [#559]: https://github.com/discopy/discopy/pull/559
 [#561]: https://github.com/discopy/discopy/pull/561
 [#564]: https://github.com/discopy/discopy/pull/564
