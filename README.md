@@ -1,4 +1,4 @@
-<img alt="Snake equation" width="60%" src="https://github.com/discopy/discopy/raw/main/docs/_static/snake-equation.svg">
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/discopy/discopy/cc7c82b91cac4f94118883d671351efc081ac611/docs/_static/ribbon/snake-on-black.svg"><img alt="Snake equation: both ribbon bends give the same half turn" width="60%" src="https://raw.githubusercontent.com/discopy/discopy/cc7c82b91cac4f94118883d671351efc081ac611/docs/_static/ribbon/snake-on-white.svg"></picture>
 
 # DisCoPy
 
