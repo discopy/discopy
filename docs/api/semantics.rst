@@ -7,8 +7,7 @@ and constructions on categories (opposites, Kleisli categories of monads,
 change of base along a monad, streams, parametric maps, lenses,
 the Karoubi envelope,
 the Grothendieck construction,
-the Int-construction and its delayed analogue) and monoidal e-graphs, i.e. e-graphs of diagrams with
-sharing.
+the Int-construction and its delayed analogue).
 
 .. currentmodule:: discopy
 
@@ -36,4 +35,3 @@ sharing.
     grothendieck
     interaction
     semicompact
-    egraph

@@ -75,7 +75,6 @@ pytest_configure  # unused function (proptest/conftest.py:65)
 pytest_addoption  # unused function (proptest/conftest.py:137, test/plugin.py:44)
 pytest_terminal_summary  # unused function (proptest/conftest.py:178)
 l0  # unused variable (test/drawing/nicer.py:24)
-n_classes  # unused variable (test/fixtures/egglog_reference.py:267)
 _.pre_tokenizer  # unused attribute (test/lambek/bobcat.py:108)
 complicated_xor  # unused function (test/photonic/test_feed_forward.py:58)
 double_precision  # unused function (test/photonic/test_sampling.py:22)
@@ -102,4 +101,3 @@ invariance_gamma_delta  # an axiom of interaction.Token, read by the property ma
 invariance_gamma_epsilon  # an axiom of interaction.Token, read by the property matrix
 invariance_delta_epsilon  # an axiom of interaction.Token, read by the property matrix
 invariance_delta_labels  # an axiom of interaction.Token, read by the property matrix
-n_nodes  # unused variable (test/fixtures/egglog_reference.py:268)

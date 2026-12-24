@@ -10,10 +10,6 @@ on:
     - discopy/lean.py
     - discopy/testable.py
     - discopy/lambek/abstract/**
-    - discopy/egraph.py
-    - benchmark/test_egraph.py
-    - benchmark/config.py
-    - benchmark/data/egraph-traces/**
     - discopy/monoidal.py
     - discopy/cat.py
     - discopy/rewrite.py
@@ -72,5 +68,4 @@ jobs:
         ORACLE_SEEDS: 0
       run: |
         test -x discolean/.lake/build/bin/oracle
-        uv run pytest discolean/test_oracle.py discolean/test_monoidal.py \
-          discolean/test_docs.py -s
+        uv run pytest discolean/test_monoidal.py discolean/test_docs.py -s

@@ -27,7 +27,6 @@ from discopy import (
     closed,
     hypergraph,
     cospan,
-    egraph,
     combinatorial,
     rewrite,
     interaction,

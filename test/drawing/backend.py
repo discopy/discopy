@@ -271,14 +271,13 @@ def test_typst_draws_its_labels_over_its_boxes_and_wires():
 def test_typst_fills_regions_frames_and_ribbons():
     pytest.importorskip("typst")
     from discopy import ribbon
-    from discopy.egraph import Join
-    from discopy.copydiscard import Ty as MTy, Box as MBox
+    from discopy.monoidal import Bubble
     from discopy.drawing.backend import Typst
-    x, y = MTy("x"), ribbon.Ty("y")
-    join = Join(MBox("f", x, x), MBox("g", x, x))
+    x, y = Ty("x"), ribbon.Ty("y")
+    frame = Bubble(Box("f", x, x), Box("g", x, x), dom=x, cod=x)
     ribbons = (ribbon.Braid(y, y) >> ribbon.Braid(y, y)).trace(
         n=2).to_ribbons()
-    for diagram, bands in [(join, False), (ribbons, True)]:
+    for diagram, bands in [(frame, False), (ribbons, True)]:
         drawing = diagram.to_drawing().framed()
         cells = len(list(Typst.region_cells(drawing)))
         shapes = Typst().draw(drawing).to_document().render().count(
