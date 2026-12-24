@@ -247,24 +247,24 @@ Q 252 108 252 108
     </g>
    </g>
    <g id="text_1">
-    <!-- Z -->
-    <g transform="translate(176.575 110.759375) scale(0.1 -0.1)">
+    <!-- $Z$ -->
+    <g transform="translate(176.55 110.759375) scale(0.1 -0.1)">
      <defs>
-      <path id="DejaVuSans-5a" d="M 359 4666 
-L 4025 4666 
-L 4025 4184 
-L 1075 531 
-L 4097 531 
-L 4097 0 
-L 288 0 
-L 288 481 
-L 3238 4134 
-L 359 4134 
-L 359 4666 
+      <path id="DejaVuSans-Oblique-5a" d="M 838 4666 
+L 4500 4666 
+L 4409 4184 
+L 794 531 
+L 3769 531 
+L 3669 0 
+L -141 0 
+L -50 481 
+L 3566 4134 
+L 738 4134 
+L 838 4666 
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#DejaVuSans-5a"/>
+     <use xlink:href="#DejaVuSans-Oblique-5a" transform="translate(0 0.09375)"/>
     </g>
    </g>
   </g>

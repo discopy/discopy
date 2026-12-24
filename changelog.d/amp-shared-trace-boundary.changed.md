@@ -1,0 +1,1 @@
+`abc.TracedCategory.trace_boundary`, the boundary of the trace of `n` wires over a category with duals (the untraced domain and codomain, the legs, the order and the caps and cups around the boxes), shared by `CMap.explicit_trace` and `Hypergraph.explicit_trace` ([next#919](https://github.com/rel-int/discopy-next/pull/919)).

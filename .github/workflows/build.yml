@@ -12,7 +12,7 @@ permissions:
 # run that proves it green: cancelling those leaves main with commits nothing
 # ever built, as it did on 112b6036.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -21,6 +21,8 @@ jobs:
     timeout-minutes: 15
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: ./.github/actions/setup
       with:
         python-version: "3.14"
@@ -39,64 +41,210 @@ jobs:
       run:
         uv run --with pyyaml pytest --import-mode=importlib .github/tests/*.py
   lint:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15   # backstop: green runs take ~6 min; a job wedged on its first network step reports nothing for hours (#591)
+    runs-on: ubuntu-24.04   # ubuntu-latest has served an image with no cairo or pango headers in its sources, as with graphviz (#595)
+    timeout-minutes: 30   # backstop: green runs took ~6 min until 11-27, 9 to 15 since (#785); a job wedged on its first network step reports nothing for hours (#591)
     strategy:
       matrix:
         python-version: [ "3.14" ]
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: ./.github/actions/setup
       with:
         python-version: ${{ matrix.python-version }}
+        groups: dev all
+        manim: 'true'
     - name: Check for errors
       run:
         # stop the build if there are Python syntax errors or undefined names
         uv run pflake8 discopy
+    # pylint takes ~5 min and its score drifts by ~0.02 with module order
+    # (#547), so it gates main after a merge, not every pull request.
     - name: pylint
+      if: github.event_name == 'push'
       run:
         uv run pylint discopy
+    - name: ruff
+      run:
+        uv run ruff check discopy
+    - name: ty
+      run:
+        uv run ty check --exit-zero-on-warning
+    - name: vulture
+      run:
+        uv run --with vulture==2.16 vulture
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04   # ubuntu-latest has served an image with no graphviz in its sources (#595)
+    # Backstop against a job that reports nothing for hours (#591), not a
+    # budget the suite grows into: at 20 it cut 6 jobs over 5 runs of main
+    # in fifteen hours (#509). The notebooks then ran here too and cut 10 of
+    # the 90 test jobs of main's last 30 build runs at 40 minutes, so they
+    # have a job of their own (#1169); without them the slowest of those 90
+    # took ~28 minutes, its Test step 26.
+    timeout-minutes: 40
     strategy:
+      # Without this, one version failing cancels the jobs of the others
+      # and those versions go unmeasured. On main the matrix is three of
+      # them. A pull request's matrix is one version, where the setting
+      # decides nothing (#625).
+      fail-fast: false
       matrix:
-        python-version: [ "3.12", "3.13", "3.14" ]
+        # A pull request tests the version CI lints on; main tests every one.
+        python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.14"]' || '["3.12", "3.13", "3.14"]') }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: ./.github/actions/setup
       with:
         python-version: ${{ matrix.python-version }}
         groups: dev all
         graphviz: 'true'
+        manim: 'true'
+    - name: Cache Hugging Face
+      # The slow test of Parser.from_pretrained() downloads its 1.75 GB
+      # model, on main only (#626).
+      if: github.event_name != 'pull_request'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/huggingface
+        key: huggingface-rel-int/bobcat-rebank-deberta-v3-large
     - name: Test
+      env:
+        # A pull request leaves the tests marked slow to main.
+        MARKS: ${{ github.event_name == 'pull_request' && 'not slow' || '' }}
+        # Each xdist worker says here whether it measured anything (#799).
+        COVERAGE_WORKERS: ${{ runner.temp }}/coverage-workers
       run:
-        uv run coverage run -m pytest
+        # One worker per core; coverage follows them with `patch = subprocess`.
+        uv run coverage run -m pytest -n auto --dist worksteal -m "$MARKS"
     - name: Coverage
-      run:
+      # The controller writes a data file of its own and each xdist worker
+      # one more: combining fewer than two measured no test, and a worker
+      # that measured nothing lost its share, so either fails here rather
+      # than as a fail-under regression (#596, #799).
+      shell: bash
+      run: |
+        workers="$RUNNER_TEMP/coverage-workers"
+        expected=$(awk 'NR == 1 { print $2 }' "$workers" 2>/dev/null || true)
+        measured=$(grep -c " measured$" "$workers" 2>/dev/null || true)
+        if [[ -z "$expected" ]] || (( ${measured:-0} < expected )); then
+          echo "::error::${measured:-0} of ${expected:-the} xdist worker(s) measured anything, so the report would leave out the tests of the others: $(grep -v " measured$" "$workers" 2>/dev/null | tr '\n' ';')"
+          exit 1
+        fi
+        uv run coverage combine --debug=dataio 2>&1 | tee "$RUNNER_TEMP/combine.log"
+        combined=$(grep -c "^Combining data file" "$RUNNER_TEMP/combine.log" || true)
+        if (( combined < 2 )); then
+          echo "::error::coverage combine merged $combined data file(s), no xdist worker's: the report would measure the controller alone, not the suite"
+          exit 1
+        fi
         uv run coverage report --show-missing
-    - name: Test notebooks
-      run:
-        # Execute every marimo notebook and fail if any cell errors.
-        uv run python docs/export_notebooks.py --check
-  docs:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+  test-notebooks:
+    # Execute every marimo notebook but those of UNEXECUTED in
+    # docs/export_notebooks.py and fail if any cell errors, on each commit
+    # of main: a pull request is checked by its merge commit.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04   # ubuntu-latest has served an image with no graphviz in its sources (#595)
+    # Backstop at ~2x the 16 minutes the slowest of its last 79 runs took,
+    # when it still ran in the test job (#1169).
+    timeout-minutes: 35
     strategy:
+      # One version failing must not cancel the others, as in test (#625).
+      fail-fast: false
       matrix:
-        python-version: [ "3.14" ]
+        python-version: [ "3.12", "3.13", "3.14" ]
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: ./.github/actions/setup
       with:
         python-version: ${{ matrix.python-version }}
+        groups: dev all
+        graphviz: 'true'
+        manim: 'true'
+    - name: Test notebooks
+      run:
+        uv run python docs/export_notebooks.py --check --jobs 4
+  docs:
+    # Keep the required check name. PRs use the Python of .readthedocs.yaml;
+    # main still executes and publishes the notebooks on 3.14.
+    name: docs (3.14)
+    runs-on: ubuntu-24.04   # ubuntu-latest has served an image with no graphviz in its sources (#595)
+    timeout-minutes: 45   # backstop: a pull request's build takes ~5 min without notebooks; main's renders every notebook one after another, ~13 min more (#445)
+    env:
+      UV_PYTHON: ${{ github.event_name == 'pull_request' && '3.12' || '3.14' }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        fetch-depth: 2
+    - uses: ./.github/actions/setup
+      with:
+        python-version: ${{ env.UV_PYTHON }}
         groups: docs
         graphviz: 'true'
     - name: Build
+      env:
+        READTHEDOCS: ${{ github.event_name == 'pull_request' && 'True' || '' }}
+        READTHEDOCS_GIT_CLONE_URL: ${{ github.server_url }}/${{ github.repository }}
       run: |
-        uv run sphinx-build docs docs/_build/html
+        # Never replace a PR's edited notebooks with the pages from main.
+        if [[ "$READTHEDOCS" == True ]] && ! git diff --quiet HEAD^1 HEAD -- docs/notebooks; then
+          export DISCOPY_RENDERED_NOTEBOOKS=''
+        fi
+        uv run --locked python -m sphinx -T -j auto -b html -D language=en docs docs/_build/html
     - name: Upload
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
       with:
         name: docs
         path: docs/_build/html
+
+  # Read the Docs runs no notebook: it shows those the `docs` job rendered on
+  # main, which this job pushes to the rendered-notebooks branch, replacing
+  # it, from a job of its own so that the job that runs them cannot write.
+  notebooks:
+    needs: docs
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    # One publisher at a time, each checking main once it holds the group.
+    concurrency:
+      group: rendered-notebooks
+      cancel-in-progress: false
+    steps:
+    - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      with:
+        name: docs
+        path: html
+    - name: Push
+      working-directory: html/_static/notebooks
+      env:
+        TOKEN: ${{ github.token }}
+        REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
+        SHA: ${{ github.sha }}
+        READTHEDOCS_TOKEN: ${{ secrets.READTHEDOCS_TOKEN }}
+      run: |
+        git init -q -b rendered-notebooks
+        git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+        # A run of an older commit that finishes last must not replace the
+        # notebooks of a newer one.
+        main=$(git ls-remote --exit-code "$REPOSITORY" refs/heads/main)
+        if [ "${main%%[[:space:]]*}" != "$SHA" ]; then
+          echo "main has moved on from $SHA: the run of its head publishes"; exit 0
+        fi
+        echo "$SHA" > COMMIT
+        git add .
+        git -c user.name='github-actions[bot]' \
+          -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+          commit -q -m "Notebooks rendered on main at $SHA"
+        git push -q -f "$REPOSITORY" HEAD:rendered-notebooks
+        # Read the Docs built this commit before its notebooks were rendered:
+        # given a token of its discopy-next project, it builds it again.
+        if [ -n "$READTHEDOCS_TOKEN" ]; then
+          curl -fsS -X POST -H "Authorization: Token $READTHEDOCS_TOKEN" \
+            https://app.readthedocs.org/api/v3/projects/discopy-next/versions/latest/builds/
+        fi

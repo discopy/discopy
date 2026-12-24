@@ -27,8 +27,8 @@ def single_layer_tensor[D: monoidal.Diagram](box: D, k: int) -> D:
     concatenation in ``Layer``.
     """
     empty = box.dom[:0]
-    layer = box.layer_factory(empty, box, empty, *([box, empty] * (k - 1)))
-    return box.factory((layer,), layer.dom, layer.cod)
+    layer = box.Layer(empty, box, empty, *([box, empty] * (k - 1)))
+    return box.ar((layer,), layer.dom, layer.cod)
 
 
 def staircase[C1: MonoidalCategory](box: C1, k: int) -> C1:
@@ -45,7 +45,7 @@ def adder_step[C1: SymmetricCategory](
     """ One incremental ripple-carry step: adder(k) -> adder(k + 1).
 
     Parameterised by the addition box ``full_adder``: a ``symmetric.Box``
-    grows a Diagram-valued adder, a ``Hypergraph`` or ``CMap`` the equivalent
+    grows a Diagram-valued adder, a ``Hypergraph`` or ``Map`` the equivalent
     graph-valued one, from one recipe -- everything else is taken from
     ``type(full_adder)``.
     """
@@ -69,10 +69,10 @@ def build_adder[C1: SymmetricCategory](full_adder: C1, n: int) -> C1:
 
 def spiral[D: monoidal.Diagram](category: type[D], n_cups: int) -> D:
     """ The diagram of arXiv:1804.07832, built with ``category`` boxes. """
-    x, empty = category.ob('x'), category.ob()
+    x, empty = category.ob("x"), category.ob()
     wire = lambda k: category.id(x ** k)
-    unit, counit = category('unit', empty, x), category('counit', x, empty)
-    cup, cap = category('cup', x @ x, empty), category('cap', empty, x @ x)
+    unit, counit = category("unit", empty, x), category("counit", x, empty)
+    cup, cap = category("cup", x @ x, empty), category("cap", empty, x @ x)
     result = unit
     for i in range(n_cups):
         result >>= wire(i) @ cap @ wire(i + 1)
@@ -97,14 +97,14 @@ def transpose_snakes[C1: RigidCategory](morphism: C1, n: int) -> C1:
 
 def not_box[B: monoidal.Box](factory: type[B]) -> B:
     """ The unary box used by tensor, staircase and series workloads. """
-    bit = factory.ob('bit')
-    return factory('NOT', bit, bit)
+    bit = factory.ob("bit")
+    return factory("NOT", bit, bit)
 
 
 def full_adder_box[B: monoidal.Box](factory: type[B]) -> B:
     """ The ternary-to-binary box used by the adder workload. """
-    bit = factory.ob('bit')
-    return factory('FA', bit @ bit @ bit, bit @ bit)
+    bit = factory.ob("bit")
+    return factory("FA", bit @ bit @ bit, bit @ bit)
 
 
 def reverse_permutation[C0, C1](

@@ -13,7 +13,8 @@ dynamic = ["version"]
 description = "The Python toolkit for computing with string diagrams."
 readme = "README.md"
 requires-python = ">=3.12"
-license =  {file = "LICENSE"}
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 keywords = [
     "category theory",
     "string diagrams",
@@ -39,12 +40,13 @@ dependencies = [
   "numpy",
   "networkx",
   "matplotlib",
-  "pillow"
+  "pillow",
 ]
 
 [dependency-groups]
 dev = [
     "coverage",
+    "egglog",
     "hypothesis",
     "marimo",
     "pyproject-flake8",
@@ -53,21 +55,40 @@ dev = [
     "pytest-benchmark",
     "polars",
     "pytest-xdist",
+    "ruff == 0.14.0",
+    "ty == 0.0.69",
 ]
 docs = ["discopy[docs]"]
+notebooks = ["discopy[notebooks]"]
+tensor = ["discopy[tensor]"]
 quantum = ["discopy[quantum]"]
-grammar = ["discopy[grammar]"]
+lambek = ["discopy[lambek]"]
+photonic = ["discopy[photonic]"]
+typst = ["discopy[typst]"]
+optimiser = ["discopy[optimiser]"]
+manim = ["discopy[manim]"]
 all = [
     { include-group = "dev" },
     { include-group = "docs" },
+    { include-group = "notebooks" },
+    { include-group = "tensor" },
     { include-group = "quantum" },
-    { include-group = "grammar" },
+    { include-group = "lambek" },
+    { include-group = "photonic" },
+    { include-group = "typst" },
+    { include-group = "optimiser" },
+    { include-group = "manim" },
 ]
 
 [project.optional-dependencies]
+tensor = [
+    "opt_einsum",
+    "quimb",
+    "cotengra",
+]
 quantum = [
     "pytket",
-    "pyzx == 0.7.3",
+    "pyzx == 0.10.7",
     "sympy",
     "tensornetwork",
     "jax",
@@ -78,12 +99,32 @@ quantum = [
     "pennylane>=0.45.0",
     "pennylane-qiskit>=0.45.0",
     "quimb",
+    "qoolqit",
+    "scipy",
 ]
-grammar = [
+lambek = [
     "nltk",
+    "spacy",
+    "torch",
+    "transformers",
+]
+# discopy.photonic, under Apache-2.0: see discopy/photonic/LICENSE
+photonic = [
+    "cotengra",
+    "graphix >= 0.4",
+    "opt_einsum",
+    "perceval-quandela >= 1.3",
+    "pylatexenc >= 2.10",
+    "pytket >= 2.6.0",
+    "pytket-pyzx >= 0.36",
+    "pytket-qiskit[aer] >= 0.68.3",
+    "pyzx == 0.10.7",
+    "quimb",
+    "scipy",
+    "sympy",
 ]
 test = [
-    "discopy[grammar,quantum]",
+    "discopy[optimiser,lambek,notebooks,photonic,quantum]",
     "coverage",
     "hypothesis",
     "marimo",
@@ -92,20 +133,42 @@ test = [
     "pytest",
     "pytest-xdist",
 ]
-docs  = [
+notebooks = [
     "IPython",
+    "anywidget",
     "ipykernel == 6.23.*",
-    "jinja2 == 3.1.*",
     "marimo",
+    # imported by the notebooks in docs/notebooks/photonic
+    "seaborn",
+    "tqdm",
+    # cotengra pools over joblib when it can: its concurrent.futures fallback
+    # re-runs the .md file of a marimo notebook as a script (photonic/fixpoints)
+    "joblib",
+]
+docs  = [
+    "discopy[notebooks,photonic]",
+    "hypothesis",
+    "jinja2 == 3.1.*",
+    "myst-nb == 1.1.*",
     "myst-parser == 2.0.*",
     # executed by marimo when rendering the notebooks at docs build time
-    "pytket",
-    "sympy",
+    "jax",
+    "torch",
     "sphinx == 7.4.*",
     "sphinx-book-theme == 1.1.*",
     "sphinxcontrib-bibtex == 2.5.*",
     "sphinxcontrib-tikz == 0.4.*",
     "sphinxcontrib-youtube == 1.4.*",
+]
+typst = [
+    "typst >= 0.15.0",
+]
+optimiser = [
+    "osqp>=1.1.3",
+]
+# Rewrite.to_manim, its pycairo and manimpango built against cairo and pango
+manim = [
+    "manim == 0.22.1",
 ]
 
 [tool.setuptools_scm]
@@ -123,11 +186,6 @@ torch = [
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
-
-[tool.uv.build-backend]
-module-root = ""
-source-exclude = ["discopy/version.py"]
-wheel-exclude = ["discopy/version.py"]
 
 [project.urls]
 Homepage = "https://discopy.org"
@@ -147,6 +205,115 @@ per-file-ignores = [
     "__init__.py:F401"
 ]
 
+# Dead code: what nothing in the package, its tests, its docs or benchmarks
+# uses. The whitelist holds what was there when the check began, each entry
+# removed with the code or once something uses it; a law decorated `@axiom`
+# is read by the property matrix.
+[tool.vulture]
+paths = ["discopy", "test", "proptest", "docs", "benchmark",
+         ".github/vulture_whitelist.py"]
+# the code of a manim script is the control data of what it renders
+exclude = ["discopy/version.py", "docs/_build/", "docs/_static/",
+           "test/fixtures/manim/"]
+ignore_decorators = ["@axiom", "@rule"]
+
+[tool.ruff.lint]
+select = [
+    "E4", "E7", "E9", "F", "B", "PLE", "PLW", "RUF",
+    "ARG", "C4", "PERF", "PIE", "Q", "SIM", "UP",
+]
+# The first four are flake8's; the rest are rules `main` breaks today, each
+# removed from this list by the pull request that fixes its last instance.
+ignore = [
+    "E731",
+    "E741",
+    "E743",
+    "F811",
+    "ARG001",
+    "ARG002",
+    "ARG003",
+    "ARG004",
+    "ARG005",
+    "B006",
+    "B007",
+    "B008",
+    "B023",
+    "B027",
+    "B028",
+    "B905",
+    "C401",
+    "C408",
+    "C414",
+    "C419",
+    "PERF401",
+    "PERF402",
+    "PLW0642",
+    "PLW1641",
+    "PLW2901",
+    "PLW3301",
+    "RUF001",
+    "RUF002",
+    "RUF005",
+    "RUF007",
+    "RUF010",
+    "RUF012",
+    "RUF013",
+    "RUF017",
+    "RUF021",
+    "RUF100",
+    "SIM102",
+    "SIM103",
+    "SIM105",
+    "SIM118",
+    "UP006",
+    "UP007",
+    "UP009",
+    "UP028",
+    "UP035",
+    "UP037",
+    "UP047",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+
+[tool.ty.src]
+include = ["discopy"]
+
+[tool.ty.environment]
+python-version = "3.14"
+
+# The factory-method pattern narrows the signatures of `then`, `tensor` and
+# their friends down the tower, and attributes are dynamic by design where a
+# downgrade asks the host category for structure it may not have.
+[tool.ty.rules]
+invalid-method-override = "ignore"
+unresolved-attribute = "ignore"
+# The rules `main` breaks today, each set back to "error" by the pull request
+# that fixes its last instance.
+invalid-argument-type = "warn"
+invalid-parameter-default = "warn"
+invalid-return-type = "warn"
+no-matching-overload = "warn"
+too-many-positional-arguments = "warn"
+unsupported-operator = "warn"
+
+# discopy.photonic moved in as optyx with its own history (#276): the rules it
+# alone still breaks warn there, each set back to "error" by the pull request
+# that fixes its last instance there.
+[[tool.ty.overrides]]
+include = ["discopy/photonic/**"]
+
+[tool.ty.overrides.rules]
+call-non-callable = "warn"
+empty-body = "warn"
+invalid-assignment = "warn"
+invalid-attribute-override = "warn"
+invalid-type-form = "warn"
+missing-argument = "warn"
+not-iterable = "warn"
+unknown-argument = "warn"
+
 [tool.pytest.ini_options]
 pythonpath = [
     ".",
@@ -156,28 +323,32 @@ testpaths = [
     "discopy",
     "test/*.py",
     "test/*/*.py",
+    "test/lambek/*/*.py",
+    "test/photonic/compiler/*.py",
 ]
 norecursedirs = [
     ".hypothesis",
     "test/fixtures",
 ]
-addopts = "--doctest-modules --ignore=test/fixtures -p plugin"
+addopts = "--doctest-modules --ignore=test/fixtures -p plugin --import-mode=importlib"
+markers = [
+    "slow: takes four seconds or more; CI runs it on main, not on a pull request",
+]
 
 [tool.coverage.run]
-# The skip paths are unreachable unless --skip-extra is passed, and coverage
-# runs the full suite with every extra installed.
-omit = ["test/plugin.py"]
+# sys.monitoring, the default from Python 3.14 on, measures the same lines
+# at half the cost of the C tracer that 3.12 and 3.13 would otherwise use.
+core = "sysmon"
+patch = ["subprocess"]
+# The gate measures the package, not the tests that exercise it: a test file
+# counted alongside is all but fully covered by construction.
+source = ["discopy"]
 
 [tool.coverage.report]
 fail_under = 98
 exclude_also = [
     "if TYPE_CHECKING",
 ]
-
-[tool.marimo.display]
-# The docs embed the exported notebooks in iframes, where only the browser's
-# prefers-color-scheme reaches: "system" follows it, "light" ignores it.
-theme = "system"
 
 [tool.towncrier]
 directory = "changelog.d"

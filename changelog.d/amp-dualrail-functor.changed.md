@@ -1,0 +1,2 @@
+`Diagram.DualRail(width, colour)` is a classmethod returning the dual rail encoding as a monoidal (or feedback) functor from the level of the diagram to itself, sending each box to the `DualRail` factory named after its class or the first of its bases that has one (e.g. `DualRailBraid` for a `Braid` or a `Swap`), else to a box on its rails, and a plumbing box to the dual rail of its generators, so that two of them compose and the encoding of e.g. a pregroup swap lands in pregroup diagrams
+([next#995](https://github.com/rel-int/discopy-next/pull/995)).

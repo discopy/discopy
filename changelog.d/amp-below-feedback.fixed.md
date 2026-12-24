@@ -1,0 +1,1 @@
+`Functor.below` no longer counts the traces of a feedback level against a codomain with feedback, so `feedback.symmetric.Functor.below(stream.Stream)` is the feedback functor and maps a loop into streams (#950).

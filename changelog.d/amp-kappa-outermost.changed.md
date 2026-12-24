@@ -1,0 +1,2 @@
+From `closed` up, `A(lambda x: e)` is a `Kappa`, the outermost abstraction of a term, which evaluates to the diagram of its body with `x` as an input, e.g. `X(lambda x: x).eval()` is the identity of `X`; inside another term it is the `Lambda` of `x`, which evaluates to its currying. A lambda outside any term is written and printed `Ty()(lambda: A(lambda x: e))`, and the image of a constant, or of a box with no input, is read as the lambda it is inside a term
+([next#837](https://github.com/rel-int/discopy-next/pull/837)).

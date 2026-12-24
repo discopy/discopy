@@ -1,0 +1,1 @@
+`quantum.circuit.Circuit` has its own `Feedback`, `Feedforward`, `Trace` and `Wait`, so the wait on a circuit type and the feedback of a circuit are circuits that compose with other circuits rather than `frobenius` boxes ([next#921](https://github.com/rel-int/discopy-next/pull/921)).

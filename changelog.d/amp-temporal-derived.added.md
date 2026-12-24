@@ -1,0 +1,2 @@
+`peirce.temporal.Forever`, `Eventually`, `Until` and `WeakUntil`, derived from `Least` and `Greatest` loops, each checked against its beta formula over the order of a lasso (`standard`, `Model.to_beta`), and `Loop.dual`, a greatest loop as a least one between cuts and back. The property matrix checks the expansions, `p W q == (p U q) | Forever(p)`, `p U q == (p W q) & Eventually(q)`, `~(p U q) == ~q W (~p & ~q)` and `νZ. φ(Z) == ~μZ. ~φ(~Z)`
+([next#1150](https://github.com/rel-int/discopy-next/pull/1150)).

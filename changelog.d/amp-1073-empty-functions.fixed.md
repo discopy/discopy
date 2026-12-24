@@ -1,0 +1,1 @@
+- A `discopy.peirce.beta` diagram with a variable of a sort of functions evaluates when there is no such function, and after `to_formula`, instead of raising ([next#1455](https://github.com/rel-int/discopy-next/pull/1455)).

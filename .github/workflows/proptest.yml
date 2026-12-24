@@ -2,67 +2,105 @@ name: proptest
 
 on:
   pull_request:
-    types: [opened, reopened, ready_for_review, synchronize, labeled]
   push:
     branches: [main]
   schedule:
-  - cron: "17 3 * * *"
+    - cron: '17 2 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
   actions: read
 
-# Supersede a pull request's own runs, but let every commit on main keep the
-# run that proves it green: a main run is where the suite searches new
-# ground, and cancelling it throws that search away.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref
+    || github.event_name == 'push' && github.sha || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   proptest:
-    # Pull requests opt in with the "proptest" label.
-    if: >-
-      github.event_name != 'pull_request'
-      || contains(github.event.pull_request.labels.*.name, 'proptest')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ github.event_name == 'schedule' && 130 || github.event_name == 'pull_request' && 15 || 25 }}
     env:
-      # A pull request replays what the database remembers and generates a
-      # few examples on top, from a fixed seed so that a run draws the same
-      # examples every time; every other run searches new ground.
-      HYPOTHESIS_PROFILE: >-
-        ${{ github.event_name == 'pull_request' && 'pr' || 'explore' }}
-      PYTEST_ADDOPTS: >-
-        ${{ github.event_name == 'pull_request' && '--hypothesis-seed=0' || '' }}
+      HYPOTHESIS_PROFILE: full
+      PYTHONHASHSEED: '0'
+      OPENBLAS_NUM_THREADS: '1'
+      SEARCH_SECONDS: ${{ github.event_name == 'schedule' && 3600 || github.event_name == 'pull_request' && 300 || 600 }}
+      SEARCH_ROOT: ${{ github.event_name }}:${{ github.event.pull_request.number || github.sha }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
+        fetch-depth: 0
         persist-credentials: false
+    - name: Collect changed modules
+      if: github.event_name == 'pull_request' || github.event_name == 'push'
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      shell: bash
+      run: |
+        if [[ "$GITHUB_EVENT_NAME" == push ]] && ! git merge-base "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1; then
+          echo '::warning::No common push base, sampling without a changed-module bias'
+          BASE_SHA=$HEAD_SHA
+        fi
+        files="$(git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA" -- discopy | paste -sd, -)"
+        echo "PROPTEST_CHANGED_MODULES=$files" >> "$GITHUB_ENV"
     - uses: ./.github/actions/setup
       with:
         python-version: "3.14"
-    - name: Download the example database
-      uses: dawidd6/action-download-artifact@27e4ae67c24b67d3b54bc6d6a45475be1e28031b # v26
-      with:
-        name: hypothesis-example-db
-        path: .hypothesis/examples
-        search_artifacts: true
-        workflow_conclusion: completed
-        if_no_artifact_found: warn
-    - name: Run property tests
-      run:
-        uv run pytest proptest/ -n auto -p no:benchmark -vrxX
-        --hypothesis-show-statistics
-    - name: Upload the example database
-      # A pull request reads the shared memory but never rewrites it: a
-      # branch fixing a bug would prune main's memory before it merges, and
-      # a fork could upload anything under the artifact's name.
-      if: always() && github.event_name != 'pull_request'
+        groups: dev photonic
+    - name: Restore this run's original plan
+      id: restore
+      if: github.run_attempt != 1
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        names=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name')
+        if grep -qx search-plan <<< "$names"; then
+          gh run download "$GITHUB_RUN_ID" -n search-plan -D search
+          echo 'found=true' >> "$GITHUB_OUTPUT"
+        elif grep -q '^search-result-' <<< "$names"; then
+          echo '::error::Earlier results exist without their original plan'
+          exit 1
+        fi
+    - name: Read trusted main runs
+      if: steps.restore.outputs.found != 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        SEARCH_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+      run: uv run python -m proptest.history
+    - name: Freeze the plan before testing
+      if: steps.restore.outputs.found != 'true'
+      run: |
+        mkdir search
+        mv history.json search/
+        if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+          SEARCH_ROOT="night:$(date -u +%F)"
+          export SEARCH_ROOT
+        fi
+        SEARCH_WORKERS=$(nproc) uv run pytest proptest/ -p no:benchmark --collect-only -qq --proptest-plan=search/plan.json
+    - name: Archive the plan
+      if: steps.restore.outputs.found != 'true'
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
       with:
-        name: hypothesis-example-db
-        path: .hypothesis/examples
-        include-hidden-files: true
-        retention-days: 90
+        name: search-plan
+        path: search/plan.json
+        if-no-files-found: error
+    - name: Run property tests
+      run: |
+        timeout -s INT -k 45s "$((SEARCH_SECONDS * 2 + 60))" \
+          uv run pytest proptest/ -n "$(nproc)" -p no:benchmark -q --color=yes \
+          --proptest-plan=search/plan.json --proptest-report=search/proptest-report.json
+    - name: Summarise property tests
+      if: always()
+      continue-on-error: true
+      run: python3 .github/scripts/proptest_summary.py
+    - name: Archive results even on failure
+      if: always()
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      with:
+        name: search-result-${{ github.run_attempt }}
+        path: |
+          search/result.json
+          search/proptest-report.json
+        if-no-files-found: error

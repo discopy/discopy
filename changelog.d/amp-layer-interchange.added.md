@@ -1,0 +1,1 @@
+`Rewrite.foliation`, the rewrite where each step moves up past the layers that do not touch what it rewrites, by `rewrite.Layer.commute`, and merges into the earliest one it reaches, by `rewrite.Layer.merge`, so that steps that do not touch each other happen at once ([next#860](https://github.com/rel-int/discopy-next/pull/860)).

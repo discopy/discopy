@@ -1,0 +1,1 @@
+`DisCoLean/Monoidal/Rewrite.lean` models rewrites over layer lists with identity, composition, whiskering, dagger and `toEq` back to equality. `to_lean` compiles a step to a generator of `Step` and a rewrite to a term of `Rewrite` ([next#1154](https://github.com/rel-int/discopy-next/pull/1154)).

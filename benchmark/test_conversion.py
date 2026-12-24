@@ -2,7 +2,7 @@
 
 """
 Conversion benchmarks between :class:`discopy.symmetric.Diagram`,
-:class:`discopy.symmetric.Hypergraph` and :class:`discopy.symmetric.CMap`.
+:class:`discopy.symmetric.Hypergraph` and :class:`discopy.symmetric.Map`.
 
 The workloads exercise a deep series, a wide tensor product, a routing-heavy
 reverse permutation and a snake of zipping cups and caps. Every source
@@ -23,7 +23,7 @@ case = partial(case, suite="conversion")
 
 # --- k-fold series ---------------------------------------------------------
 
-@case("Diagram → CMap", "k-fold series",
+@case("Diagram → Map", "k-fold series",
       sizes(10, 20, 50, full=(100, 200)))
 def test_series_diagram_to_cmap(n):
     box = generator.not_box(symmetric.Box)
@@ -47,7 +47,7 @@ def test_series_hypergraph_to_diagram(n):
     return morphism.to_diagram
 
 
-@case("Hypergraph → CMap", "k-fold series",
+@case("Hypergraph → Map", "k-fold series",
       sizes(10, 20, 50, full=(100, 200)))
 def test_series_hypergraph_to_cmap(n):
     box = generator.not_box(symmetric.Box).to_hypergraph()
@@ -55,25 +55,25 @@ def test_series_hypergraph_to_cmap(n):
     return morphism.to_map
 
 
-@case("CMap → Diagram", "k-fold series",
+@case("Map → Diagram", "k-fold series",
       sizes(10, 20, 50, full=(100, 200)))
 def test_series_cmap_to_diagram(n):
     box = generator.not_box(symmetric.Box).to_map()
-    morphism = generator.repeated(symmetric.CMap.then, box, n)
+    morphism = generator.repeated(symmetric.Map.then, box, n)
     return morphism.to_diagram
 
 
-@case("CMap → Hypergraph", "k-fold series",
+@case("Map → Hypergraph", "k-fold series",
       sizes(10, 20, 50, full=(100, 200)))
 def test_series_cmap_to_hypergraph(n):
     box = generator.not_box(symmetric.Box).to_map()
-    morphism = generator.repeated(symmetric.CMap.then, box, n)
+    morphism = generator.repeated(symmetric.Map.then, box, n)
     return morphism.to_hypergraph
 
 
 # --- k-fold tensor ---------------------------------------------------------
 
-@case("Diagram → CMap", "k-fold tensor",
+@case("Diagram → Map", "k-fold tensor",
       sizes(10, 20, 50, full=(100, 200)))
 def test_tensor_diagram_to_cmap(n):
     box = generator.not_box(symmetric.Box)
@@ -97,7 +97,7 @@ def test_tensor_hypergraph_to_diagram(n):
     return morphism.to_diagram
 
 
-@case("Hypergraph → CMap", "k-fold tensor",
+@case("Hypergraph → Map", "k-fold tensor",
       sizes(10, 20, 50, full=(100, 200)))
 def test_tensor_hypergraph_to_cmap(n):
     box = generator.not_box(symmetric.Box).to_hypergraph()
@@ -105,18 +105,18 @@ def test_tensor_hypergraph_to_cmap(n):
     return morphism.to_map
 
 
-@case("CMap → Diagram", "k-fold tensor", sizes(10, 20, 50))
+@case("Map → Diagram", "k-fold tensor", sizes(10, 20, 50))
 def test_tensor_cmap_to_diagram(n):
     box = generator.not_box(symmetric.Box).to_map()
-    morphism = generator.repeated(symmetric.CMap.tensor, box, n)
+    morphism = generator.repeated(symmetric.Map.tensor, box, n)
     return morphism.to_diagram
 
 
-@case("CMap → Hypergraph", "k-fold tensor",
+@case("Map → Hypergraph", "k-fold tensor",
       sizes(10, 20, 50, full=(100, 200)))
 def test_tensor_cmap_to_hypergraph(n):
     box = generator.not_box(symmetric.Box).to_map()
-    morphism = generator.repeated(symmetric.CMap.tensor, box, n)
+    morphism = generator.repeated(symmetric.Map.tensor, box, n)
     return morphism.to_hypergraph
 
 
@@ -130,7 +130,7 @@ def test_staircase_diagram_to_hypergraph(n):
     return morphism.to_hypergraph
 
 
-@case("Diagram → CMap", "staircase", sizes(10, 20, full=(50,)))
+@case("Diagram → Map", "staircase", sizes(10, 20, full=(50,)))
 def test_staircase_diagram_to_cmap(n):
     box = generator.not_box(symmetric.Box)
     morphism = generator.staircase(box, n)
@@ -139,13 +139,13 @@ def test_staircase_diagram_to_cmap(n):
 
 # --- permutation ------------------------------------------------------------
 
-@case("Diagram → CMap", "permutation", sizes(5, 10, 20))
+@case("Diagram → Map", "permutation", sizes(5, 10, 20, full=(40,)))
 def test_permutation_diagram_to_cmap(n):
     morphism = generator.reverse_permutation(symmetric.Diagram, n)
     return morphism.to_map
 
 
-@case("Diagram → Hypergraph", "permutation", sizes(5, 10, 20))
+@case("Diagram → Hypergraph", "permutation", sizes(5, 10, 20, full=(40,)))
 def test_permutation_diagram_to_hypergraph(n):
     morphism = generator.reverse_permutation(symmetric.Diagram, n)
     return morphism.to_hypergraph
@@ -157,27 +157,27 @@ def test_permutation_hypergraph_to_diagram(n):
     return morphism.to_diagram
 
 
-@case("Hypergraph → CMap", "permutation", sizes(5, 10, 20))
+@case("Hypergraph → Map", "permutation", sizes(5, 10, 20))
 def test_permutation_hypergraph_to_cmap(n):
     morphism = generator.reverse_permutation(symmetric.Hypergraph, n)
     return morphism.to_map
 
 
-@case("CMap → Diagram", "permutation", sizes(5, 10, 20))
+@case("Map → Diagram", "permutation", sizes(5, 10, 20))
 def test_permutation_cmap_to_diagram(n):
-    morphism = generator.reverse_permutation(symmetric.CMap, n)
+    morphism = generator.reverse_permutation(symmetric.Map, n)
     return morphism.to_diagram
 
 
-@case("CMap → Hypergraph", "permutation", sizes(5, 10, 20))
+@case("Map → Hypergraph", "permutation", sizes(5, 10, 20))
 def test_permutation_cmap_to_hypergraph(n):
-    morphism = generator.reverse_permutation(symmetric.CMap, n)
+    morphism = generator.reverse_permutation(symmetric.Map, n)
     return morphism.to_hypergraph
 
 
 # --- snake ------------------------------------------------------------------
 
-@case("Diagram → CMap", "snake", sizes(10, 20, 50))
+@case("Diagram → Map", "snake", sizes(10, 20, 50))
 def test_snake_diagram_to_cmap(n):
     morphism = generator.snake(compact.Diagram, n)
     return morphism.to_map
@@ -198,7 +198,7 @@ def test_spiral_diagram_to_hypergraph(n):
     return morphism.to_hypergraph
 
 
-@case("Diagram → CMap", "spiral", sizes(10, 20, full=(50,)))
+@case("Diagram → Map", "spiral", sizes(10, 20, full=(50,)))
 def test_spiral_diagram_to_cmap(n):
     morphism = generator.spiral(symmetric.Box, n)
     return morphism.to_map
@@ -209,14 +209,14 @@ def test_spiral_diagram_to_cmap(n):
 @case("Diagram → Hypergraph", "transpose snakes", sizes(10, 20, 50))
 def test_transpose_diagram_to_hypergraph(n):
     morphism = generator.transpose_snakes(
-        compact.Box('f', compact.Ty('x'), compact.Ty('x')), n)
+        compact.Box("f", compact.Ty("x"), compact.Ty("x")), n)
     return morphism.to_hypergraph
 
 
-@case("Diagram → CMap", "transpose snakes", sizes(10, 20, 50))
+@case("Diagram → Map", "transpose snakes", sizes(10, 20, 50))
 def test_transpose_diagram_to_cmap(n):
     morphism = generator.transpose_snakes(
-        compact.Box('f', compact.Ty('x'), compact.Ty('x')), n)
+        compact.Box("f", compact.Ty("x"), compact.Ty("x")), n)
     return morphism.to_map
 
 
@@ -224,8 +224,8 @@ def test_transpose_diagram_to_cmap(n):
 
 def test_transpose_snakes_are_absorbed():
     """ Compact graph encodings remove snakes from the wrapped box. """
-    x = compact.Ty('x')
-    f = compact.Box('f', x, x)
+    x = compact.Ty("x")
+    f = compact.Box("f", x, x)
     assert generator.transpose_snakes(
         f, 3).to_hypergraph() == f.to_hypergraph()
     assert generator.transpose_snakes(f, 3).to_map() == f.to_map()

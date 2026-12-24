@@ -1,0 +1,2 @@
+The dagger of an optyx channel `Feedforward` is the `Feedback` of the dagger of its argument, and back for a feedback with the default state and effect: a channel feedforward leaves its delay unwritten, a channel `Feedback` takes `left`, refusing `True`, and a hypergraph keeps a channel feedback as a box of its own rather than raising a `TypeError`
+([next#1007](https://github.com/rel-int/discopy-next/pull/1007)).
