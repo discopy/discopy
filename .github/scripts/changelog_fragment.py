@@ -2,8 +2,9 @@
 
 Runs from ``changelog.yml`` with the files the pull request changes against
 its merge base, as NUL-delimited status and path pairs from
-``git diff --name-status --no-renames -z``, on standard input. ``LABELS`` is set to
-``no-changelog`` when the pull request carries that label, matched exactly.
+``git diff --name-status --no-renames -z``, on standard input. ``LABELS`` is
+set to ``no-changelog`` when the pull request carries that label, matched
+exactly.
 A fragment is ``changelog.d/<slug>.<section>[.<n>].md``, ``<section>`` one
 of the ``[[tool.towncrier.type]]`` directories of ``pyproject.toml``. Every
 fragment the pull request adds or edits must be named so, whatever it
