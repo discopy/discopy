@@ -1,0 +1,1 @@
+`discopy.drawing.polygon`, a layout of closed planar diagrams with every side of length one and every bounded region a regular polygon, coloured by its number of boxes, the outside transparent by default, e.g. RNA secondary structures; it raises when two wires overlap ([next#1049](https://github.com/rel-int/discopy-next/pull/1049)).

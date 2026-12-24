@@ -1,0 +1,1 @@
+A quantifier applied to its predicate prints as the method of its sort, `E.exists(lambda z: ...)` for `Exists(E)(lambda z: ...)`, which reads back as the same formula ([next#965](https://github.com/rel-int/discopy-next/pull/965)).

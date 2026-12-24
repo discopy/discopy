@@ -1,0 +1,2 @@
+`compact.Rewrite`, `symmetric.Crossing` (a box through a permutation, by the naturality of the symmetry) and `interaction.Interaction`: the rule of an interaction system as a strict rewrite of nets, with `Interaction.at` bringing together an active pair whose principal wire runs through permutations, by interchangers and slides, and `Net.reduction` the rewrite of a net with one box in each layer to its normal form, when it has one
+([next#897](https://github.com/rel-int/discopy-next/pull/897)).

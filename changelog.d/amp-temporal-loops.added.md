@@ -1,0 +1,2 @@
+`peirce.temporal.Least` and `Greatest`, the least (μ) and greatest (ν) loops of temporal graphs: bubbles that bind a named `variable`, guarded by `Next` and positive, read on lasso models by fixed-point iteration. `Least(q | (p & Next(Z)))` is `p` until `q` and `Greatest` of it `p` weak until `q`. The property matrix checks unfolding, rolling (a box slides around the loop) and μ ≤ ν
+([next#1149](https://github.com/rel-int/discopy-next/pull/1149)).

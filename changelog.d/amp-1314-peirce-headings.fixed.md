@@ -1,0 +1,1 @@
+The pages of `discopy.peirce.alpha`, `discopy.peirce.beta` and `discopy.peirce.gamma` keep their section headings after the example, which ran on inside it ([next#1352](https://github.com/rel-int/discopy-next/pull/1352)).

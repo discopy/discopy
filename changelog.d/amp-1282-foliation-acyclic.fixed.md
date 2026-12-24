@@ -1,0 +1,1 @@
+`Diagram.foliation` reads the hypergraph of a diagram whenever it is acyclic, sorting its boxes topologically first, so a foliation is its own foliation on `tensor.Diagram` and `quantum.circuit.Circuit` too ([next#1311](https://github.com/rel-int/discopy-next/pull/1311)).

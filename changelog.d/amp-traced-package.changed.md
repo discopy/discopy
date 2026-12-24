@@ -1,0 +1,1 @@
+`discopy.traced` is a package, its `__init__` the monoidal level of traced diagrams, the feedback diagrams whose delay is the identity ([next#1131](https://github.com/rel-int/discopy-next/pull/1131)).

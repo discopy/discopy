@@ -1,0 +1,2 @@
+`discopy.peirce.gamma`, Peirce's gamma graphs: the bubbles `Believe` and `Desire`, each with an input wire for its agent, and `Necessary` and `Possible`. They are read in Rel over a set of worlds by Kripke semantics. The property matrix checks the laws of KD45 for belief and of KD for desire at each agent, the duality of possibility, and "who wants something believes it possible"
+([next#1123](https://github.com/rel-int/discopy-next/pull/1123)).

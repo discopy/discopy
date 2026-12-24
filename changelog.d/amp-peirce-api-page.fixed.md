@@ -1,0 +1,1 @@
+A wire or spider drawn black inside one black region, e.g. a line of identity inside a cut of `discopy.peirce.beta`, is now drawn white. A wire into a bubble now takes the colour of the region inside it below the opening; before, a notch of the outside region showed there ([next#968](https://github.com/rel-int/discopy-next/pull/968)).

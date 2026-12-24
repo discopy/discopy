@@ -1,0 +1,2 @@
+`peirce.temporal.Branching`, branching-time (CTL) models: `Next` is A X over a serial successor, `SomeNext` is E X, and `Forever`, `Eventually`, `Until` and `WeakUntil` take `step=SomeNext` for their E forms. The property matrix checks that `Forever` is `Necessary` and `Eventually(p, step=SomeNext)` is `Possible` over the reflexive-transitive closure of the successor
+([next#1151](https://github.com/rel-int/discopy-next/pull/1151)).

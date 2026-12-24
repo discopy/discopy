@@ -1,4 +1,4 @@
-\begin{tikzpicture}[baseline=(0.base)]
+\begin{tikzpicture}[baseline=(0.base), x=0.6667in, y=0.6667in]
 \begin{pgfonlayer}{nodelayer}
 \node (0) at (0, 3.0) {};
 \node [] (1) at (0, 0) {};
@@ -9,41 +9,57 @@
 \node [] (6) at (4.5, 5.25) {};
 \node [] (7) at (4.5, 0.75) {};
 \node [] (8) at (2.0, 4.5) {};
-\node [] (9) at (0.5, 4.25) {};
-\node [] (10) at (3.5, 4.25) {};
-\node [] (11) at (0.5, 0.75) {};
-\node [] (12) at (3.5, 1.75) {};
-\node [] (13) at (2.0, 3.5) {};
-\node [] (14) at (1.5, 3.25) {};
-\node [] (15) at (2.5, 3.25) {};
-\node [] (16) at (1.5, 1.75) {};
-\node [] (17) at (2.5, 2.75) {};
-\node [] (18) at (2.5, 2.5) {};
-\node [] (19) at (2.5, 1.5) {};
-\node [] (20) at (2.5, 0.5) {};
-\node [style=unit, scale=0.408] (21) at (4.5, 5.5) {};
-\node [style=cap, scale=0.408] (22) at (2.0, 4.5) {};
-\node [style=cap, scale=0.408] (23) at (2.0, 3.5) {};
-\node [style=counit, scale=0.408] (24) at (2.5, 2.5) {};
-\node [style=cup, scale=0.408] (25) at (2.5, 1.5) {};
-\node [style=cup, scale=0.408] (26) at (2.5, 0.5) {};
+\node [] (9) at (1.0, 4.5) {};
+\node [] (10) at (0.5, 4.4167) {};
+\node [] (11) at (0.5, 4.25) {};
+\node [] (12) at (3.0, 4.5) {};
+\node [] (13) at (3.5, 4.4167) {};
+\node [] (14) at (3.5, 4.25) {};
+\node [] (15) at (0.5, 0.75) {};
+\node [] (16) at (3.5, 1.75) {};
+\node [] (17) at (2.0, 3.5) {};
+\node [] (18) at (1.6667, 3.5) {};
+\node [] (19) at (1.5, 3.4167) {};
+\node [] (20) at (1.5, 3.25) {};
+\node [] (21) at (2.3333, 3.5) {};
+\node [] (22) at (2.5, 3.4167) {};
+\node [] (23) at (2.5, 3.25) {};
+\node [] (24) at (1.5, 1.75) {};
+\node [] (25) at (2.5, 2.75) {};
+\node [] (26) at (2.5, 2.5) {};
+\node [] (27) at (1.5, 1.5833) {};
+\node [] (28) at (1.8333, 1.5) {};
+\node [] (29) at (2.5, 1.5) {};
+\node [] (30) at (3.5, 1.5833) {};
+\node [] (31) at (3.1667, 1.5) {};
+\node [] (32) at (0.5, 0.5833) {};
+\node [] (33) at (1.1667, 0.5) {};
+\node [] (34) at (2.5, 0.5) {};
+\node [] (35) at (4.5, 0.5833) {};
+\node [] (36) at (3.8333, 0.5) {};
+\node [style=unit_black_circle, inner sep=0.136em] (37) at (4.5, 5.5) {};
+\node [style=cap_black_circle, inner sep=0.136em] (38) at (2.0, 4.5) {};
+\node [style=cap_black_circle, inner sep=0.136em] (39) at (2.0, 3.5) {};
+\node [style=counit_black_circle, inner sep=0.136em] (40) at (2.5, 2.5) {};
+\node [style=cup_black_circle, inner sep=0.136em] (41) at (2.5, 1.5) {};
+\node [style=cup_black_circle, inner sep=0.136em] (42) at (2.5, 0.5) {};
 \end{pgfonlayer}
 \begin{pgfonlayer}{edgelayer}
-\draw [style=box] (1.center) to (2.center) to (3.center) to (4.center) to (1.center);
-\draw [in=90, out=-90] (5.center) to (6.center);
-\draw [in=90, out=-90] (6.center) to (7.center);
-\draw [in=90, out=180, looseness=0.3452] (8.center) to (9.center);
-\draw [in=90, out=0, looseness=0.3452] (8.center) to (10.center);
-\draw [in=90, out=-90] (9.center) to (11.center);
-\draw [in=90, out=-90] (10.center) to (12.center);
-\draw [in=90, out=180, looseness=0.9391] (13.center) to (14.center);
-\draw [in=90, out=0, looseness=0.9391] (13.center) to (15.center);
-\draw [in=90, out=-90] (14.center) to (16.center);
-\draw [in=90, out=-90] (15.center) to (17.center);
-\draw [in=90, out=-90] (17.center) to (18.center);
-\draw [in=180, out=-90, looseness=0.5093] (16.center) to (19.center);
-\draw [in=0, out=-90, looseness=0.5093] (12.center) to (19.center);
-\draw [in=180, out=-90, looseness=0.2605] (11.center) to (20.center);
-\draw [in=0, out=-90, looseness=0.2605] (7.center) to (20.center);
+\draw [style=white_white_box] (1.center) to (2.center) to (3.center) to (4.center) to (1.center);
+\draw (5.center) to (6.center);
+\draw (6.center) to (7.center);
+\draw (8.center) .. controls (9.center) and (10.center) .. (11.center);
+\draw (8.center) .. controls (12.center) and (13.center) .. (14.center);
+\draw (11.center) to (15.center);
+\draw (14.center) to (16.center);
+\draw (17.center) .. controls (18.center) and (19.center) .. (20.center);
+\draw (17.center) .. controls (21.center) and (22.center) .. (23.center);
+\draw (20.center) to (24.center);
+\draw (23.center) to (25.center);
+\draw (25.center) to (26.center);
+\draw (24.center) .. controls (27.center) and (28.center) .. (29.center);
+\draw (16.center) .. controls (30.center) and (31.center) .. (29.center);
+\draw (15.center) .. controls (32.center) and (33.center) .. (34.center);
+\draw (7.center) .. controls (35.center) and (36.center) .. (34.center);
 \end{pgfonlayer}
 \end{tikzpicture}

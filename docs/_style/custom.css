@@ -19,20 +19,23 @@ html[data-theme="dark"] .bd-content img:not(.only-dark):not(.dark-light) {
     filter: none;
     color-scheme: dark;
 }
+/* Nor the plate behind the HTML a notebook outputs, e.g. the drawings of a
+   marimo layout, which follow the theme as other images do. */
+html[data-theme="dark"] .bd-content div.cell_output .text_html:not(:has(table.dataframe)) {
+    background: transparent;
+    color: inherit;
+}
+/* myst-nb stripes the tables a notebook outputs light grey in either theme:
+   stripe them as the theme does its own. */
+div.cell_output tbody tr:nth-child(odd) {
+    background: var(--pst-color-table-row-zebra-low-bg);
+}
 
-#architecture-diagram .api-title { font-size: smaller; font-style: italic; vertical-align: bottom; }
-#architecture-diagram .syntax { background-color: rgba(250,250,250); }
-#architecture-diagram .semantics { background-color: rgba(250,250,250); }
-#architecture-diagram .grammar { background-color: rgba(250,250,250); }
-#architecture-diagram .quantum { background-color: rgba(250,250,250); }
-#architecture-diagram .top { border-top: 1px solid #c9c9c9; padding-top: 10px; margin-top: 5px;}
-#architecture-diagram .bottom { border-bottom: 1px solid #c9c9c9; padding-bottom: 10px;}
-#architecture-diagram .left { border-left: 1px solid #c9c9c9; }
-#architecture-diagram .right { border-right: 1px solid #c9c9c9; }
-#architecture-diagram .top-left { border-top: 1px solid #c9c9c9; border-left: 1px solid #c9c9c9; border-top-left-radius: 20px; padding-top: 10px;}
-#architecture-diagram .top-right { border-top: 1px solid #c9c9c9; border-right: 1px solid #c9c9c9; border-top-right-radius: 20px; padding-top: 10px;}
-#architecture-diagram .bottom-left { border-bottom: 1px solid #c9c9c9; border-left: 1px solid #c9c9c9; border-bottom-left-radius: 20px; padding-bottom: 10px;}
-#architecture-diagram .bottom-right { border-bottom: 1px solid #c9c9c9; border-right: 1px solid #c9c9c9; border-bottom-right-radius: 20px; padding-bottom: 10px;}
-#architecture-diagram { text-align: center; border-spacing: 0; box-sizing:content-box; border-collapse: separate;}
-#architecture-diagram td {vertical-align: top; margin: 5px;}
-#architecture-diagram pre { text-align: center; display: inline-block; margin: auto; padding: 0; background-color: inherit; border: 0; box-shadow: none; line-height: 1.2;}
+details.inherited { margin-bottom: 1.15rem; }
+details.inherited > summary { cursor: pointer; }
+
+#architecture-diagram { border-collapse: separate; border-spacing: 6px; margin: auto; font-size: 0.85em; }
+#architecture-diagram th, #architecture-diagram td { text-align: center; vertical-align: top; padding: 4px 8px; }
+#architecture-diagram th { border-bottom: 1px solid #c9c9c9; font-weight: 600; }
+#architecture-diagram tbody td:not(:empty) { background-color: rgba(127, 127, 127, 0.06); border-radius: 8px; }
+#architecture-diagram img { display: block; margin: 2px auto; height: 64px; }

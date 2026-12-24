@@ -29,11 +29,17 @@ discopy/version.py
 # marimo (session cache, sandbox metadata, editor layouts)
 __marimo__/
 docs/notebooks/layouts/
+docs/notebooks/photonic/layouts/
 # notebook pages rendered at docs build time (see docs/export_notebooks.py)
-docs/notebooks/*.rst
+docs/notebooks/*.ipynb
+docs/notebooks/photonic/*.ipynb
 docs/_static/notebooks/
 # drawings left behind by a failing drawing test (backend.temporary_path)
 docs/_static/*/_*.svg
+docs/_static/*/_*.png
 benchmark-results/
 plans/
 .style-review/
+# Lake (build products and packages of discolean/)
+discolean/.lake
+wip/

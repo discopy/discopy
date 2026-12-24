@@ -1,0 +1,2 @@
+`U.trace(lambda w: e)`, a `TraceTerm` at the feedback levels (`feedback`, `feedback.spacial`, `feedback.balanced`, `feedback.symmetric`, `feedback.markov`, `feedback.comarkov` and `feedback.biproduct`): it binds `w : U`, or `w : U.delay()`, and feeds the last outputs of `e` back into it, so that `x(lambda a: u.trace(lambda w: f(a, w)))` evaluates to `f.trace()`
+([next#837](https://github.com/rel-int/discopy-next/pull/837)).

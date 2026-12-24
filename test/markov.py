@@ -1,79 +1,82 @@
-from __future__ import annotations
-from pytest import raises
+import pickle
+import subprocess
+import sys
 
-from discopy.python import Function
+from pytest import raises, warns
 
+from discopy import copydiscard, comarkov
 from discopy.markov import *
-from discopy import *
+from discopy.utils import AxiomError, dumps, loads
+
+x, y = map(Ty, "xy")
+f, g = Box("f", x, y), Box("g", y, x @ x)
 
 
-def test_Discard_has_no_copies():
-    x = Ty('x')
-    assert Copy(x, 0) == Discard(x) == Discard(x, 0)
-    with raises(ValueError):
-        Discard(x, 2)
+def test_remove_discarded_chain():
+    """ A box whose outputs are only read by a removed box goes too. """
+    chain = f >> g >> Diagram.discard(x @ x)
+    assert chain.remove_discarded() == Discard(x)
+    assert not copydiscard.Equation(chain, Discard(x))
 
 
-def test_spider_factory():
-    with raises(ValueError):
-        Diagram.spider_factory(2, 2, Ty('x'))
+def test_remove_discarded_keeps_a_box_read_once():
+    """ One discarded output out of two keeps the box and its discard. """
+    half = f >> g >> x @ Discard(x)
+    assert half.remove_discarded().boxes == half.boxes
+    assert not Equation(half, f >> Box("g", y, x))
 
 
-def test_Merge_dagger():
-    assert Merge(Ty('x')).dagger() == Copy(Ty('x'))
+def test_remove_discarded_effects_and_states():
+    """ An effect is removed with the discard of its input, a state alone
+    and the outputs of a box nobody reads. """
+    effect, state = Box("e", x, Ty()), Box("s", Ty(), x)
+    assert Equation(effect, Discard(x))
+    assert Equation(state >> effect, Id(Ty()))
+    assert Equation(x @ state >> Discard(x) @ x, Discard(x) @ state)
 
 
-def test_Discard():
-    assert isinstance(Discard(Ty('x')), Discard)
-    assert isinstance(Copy(Ty('x'), n=0), Discard)
+def test_copy_is_not_natural():
+    sample = Box("sample", x, y, is_deterministic=False)
+    assert not Equation(sample >> Copy(y), Copy(x) >> sample @ sample)
+    assert Equation(Copy(x) >> sample @ sample >> y @ Discard(y), sample)
 
 
-def test_equations():
-    x = Ty('x')
-    copy, discard = Copy(x), Copy(x, 0)
-    add, minus, zero = Box('+', x @ x, x), Box('-', x, x), Box('0', Ty(), x)
-
-    add >> copy, copy @ copy >> x @ Swap(x, x) @ x >> add @ add
-    add >> discard, discard @ discard
-    zero >> discard, Diagram.id(Ty())
-    copy >> minus @ x >> add, discard >> zero, copy >> x @ minus >> add
-
-    Diagram.id(x)
-    x @ zero >> x @ copy >> add @ x >> discard @ x
-    x @ zero @ zero >> discard @ discard @ x
-    discard >> zero
+def test_markov_boxes_are_affine():
+    with raises(AxiomError, match="affine"):
+        Box("condition", x, Ty(), is_affine=False)
 
 
-def test_neural_network():
-    x = Ty('x')
-    add = lambda n: Box('$+$', x ** n, x)
-    ReLU = Box('$\\sigma$', x, x)
-    weights = [Box('w{}'.format(i), x, x) for i in range(4)]
-    bias = Box('b', Ty(), x)
-
-    network = Diagram.copy(x @ x, 2)\
-    >> Diagram.tensor(*weights) @ bias >> add(5) >> ReLU
-
-    F = Functor(ob_map={x: int}, ar_map={
-            add(5): lambda *xs: sum(xs),
-            ReLU: lambda x: max(0, x),
-            bias: lambda: -1, **{
-                weight: lambda x, w=w: x * w
-                for weight, w in zip(weights, range(4))}},
-        cod=Function)
-
-    assert F(network)(42, 43) == max(0, sum([42 * 0, 43 * 1, 42 * 2, 43 * 3, -1]))
+def test_old_markov_trees_and_pickles():
+    """ A diagram saved under the old ``markov``, then a copy-discard
+    module, loads as a Markov diagram, the free Markov category being a
+    quotient of the free copy-discard one. """
+    diagram = Copy(x) >> f @ x >> Discard(y) @ x
+    assert loads(dumps(diagram)) == diagram
+    assert pickle.loads(pickle.dumps(diagram)) == diagram
+    assert isinstance(diagram, copydiscard.Diagram)
+    with warns(DeprecationWarning, match="use discopy.comarkov.Merge"):
+        from discopy import markov
+        assert markov.Merge is comarkov.Merge
 
 
-def test_Permutation():
-    x, y, z = map(Ty, "xyz")
-    assert Diagram.permutation_factory is Permutation
-    perm = Permutation(x @ y @ z, [2, 0, 1])
-    assert isinstance(perm, Box) and perm.cod == z @ x @ y
-    assert Equation(perm >> perm.dagger(), Id(x @ y @ z))
-    assert isinstance(perm.inside[0], Layer)
-    assert Box('f', x, y).inside[0].boxes_or_types == (Box('f', x, y), )
-    assert type(perm.inside[0].boxes_and_types[1]) is Permutation
-    assert Permutation(x @ y, [1, 0]) == Swap(x, y)
-    assert issubclass(Swap, Permutation)
-    assert Equation(perm, perm.to_swaps())
+def test_old_nested_markov_trees_load_in_a_fresh_process():
+    """ The nested ``markov`` modules stay deprecated aliases, which their
+    packages import so that their old trees load with nothing else. """
+    code = """
+import warnings
+from discopy.utils import dumps, loads
+from discopy.{0}copydiscard import Ty, Copy, Discard
+from discopy.{0}markov import *
+X = Ty("X")
+tree = dumps(Copy(X) >> Discard(X) @ X).replace("copydiscard.", "markov.")
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    assert loads(tree) == Copy(X) >> Discard(X) @ X
+    assert Diagram is Copy(X).ar
+assert caught and all(
+    w.category is DeprecationWarning for w in caught)
+"""
+    for level in ("closed.", "feedback.", "feedback.closed.", "dataflow.",
+                  "linear."):
+        subprocess.run(
+            [sys.executable, "-c", code.format(level)], check=True)

@@ -1,0 +1,1 @@
+`quantum.channel.Channel` has the twist, spiders, copy, merge and trace of a `CQ` type, classical plus doubled quantum as its cups already were, the trace in its keyword form `trace(mem=...)`, and `CQ` a power `x ** n` ([next#920](https://github.com/rel-int/discopy-next/pull/920)).
