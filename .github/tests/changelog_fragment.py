@@ -48,7 +48,11 @@ def test_git_paths_with_non_ascii_and_whitespace(changelog_fragment):
 
     result = subprocess.run(
         [sys.executable, changelog_fragment.__file__],
-        input="A\0discopy/café\t.py\0".encode(), capture_output=True,
+        input="A\0discopy/café\t.py\0A\0changelog.d/bad%name\n.md\0".encode(),
+        capture_output=True,
         env={}, check=False)
     assert result.returncode == 1
-    assert b"discopy/ changed and no changelog.d/ fragment" in result.stdout
+    malformed, missing = result.stdout.splitlines()
+    assert malformed.startswith(b"::error::changelog.d/bad%25name%0A.md:")
+    assert missing.startswith(
+        b"::error::discopy/ changed and no changelog.d/ fragment")

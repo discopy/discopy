@@ -47,7 +47,9 @@ def main():
     labels = set(filter(None, os.environ.get("LABELS", "").split(",")))
     found = problems(list(zip(fields, fields, strict=True)), labels)
     for problem in found:
-        print(f"::error::{problem}")
+        escaped = problem.translate(str.maketrans({
+            "%": "%25", "\r": "%0D", "\n": "%0A"}))
+        print(f"::error::{escaped}")
     return 1 if found else 0
 
 
