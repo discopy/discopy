@@ -11,7 +11,10 @@ with open(ROOT / "pyproject.toml", "rb") as file:
 
 
 def test_license_is_an_spdx_expression():
-    assert PROJECT["license"] == "BSD-3-Clause AND Apache-2.0"
+    expected = "BSD-3-Clause"
+    if (ROOT / "discopy" / "photonic").is_dir():
+        expected += " AND Apache-2.0"
+    assert PROJECT["license"] == expected
 
 
 def test_every_license_file_is_declared():

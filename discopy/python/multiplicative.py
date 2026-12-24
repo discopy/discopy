@@ -220,11 +220,16 @@ class Function(
         """
         Generate tabled functions: each argument of ``dom``, a value of each
         of its types, goes to an argument of ``cod`` drawn at random,
-        rejecting a domain with arguments and a codomain with none.
+        rejecting a domain with arguments and a codomain with none. A fresh
+        ``object()`` seed from :meth:`fix` reads the entry for ``None``.
 
         >>> from hypothesis import find
         >>> f = find(Function.strategy(dom=bool, cod=bool), lambda f: f(True))
         >>> assert f(True) is True and f(False) in (False, True)
+        >>> tabled = Function.strategy(dom=object, cod=bool)
+        >>> g = find(tabled, lambda g: g(None))
+        >>> loop = Function(lambda x: (g(x), None), object, (bool, object))
+        >>> assert loop.trace()() is True
         """
         from hypothesis import reject, strategies as st
 
@@ -236,7 +241,13 @@ class Function(
             if xs and not ys:
                 return reject()
             table = {args: draw(st.sampled_from(ys)) for args in xs}
-            return cls(lambda *args: untuplify(table[args]), x, y)
+
+            def apply(*args):
+                key = tuple(None if type(arg) is object else arg
+                            for arg in args)
+                return untuplify(table[key])
+
+            return cls(apply, x, y)
         return functions()
 
     def __call__(self, *xs):

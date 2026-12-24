@@ -57,7 +57,6 @@ DisCoPy documentation
     notebooks/21-05-03-tallcat
     notebooks/higher-order-discocat
     notebooks/parsing-arithmetic
-    notebooks/strict_sloppy
 
 .. toctree::
     :caption: Machine learning notebooks
