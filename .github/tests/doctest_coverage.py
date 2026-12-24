@@ -70,7 +70,7 @@ def test_only_python_under_discopy_counts(doctest_coverage):
 def test_a_moved_file_reads_its_old_path(doctest_coverage):
     read = {"discopy/old.py": BASE}.get
     found = doctest_coverage.problems(
-        [("R", "discopy/old.py", "discopy/pkg/new.py")], set(),
+        [("R087", "discopy/old.py", "discopy/pkg/new.py")], set(),
         lambda _: HEAD, lambda path: read(path, ""))
     assert {p.split(": ")[1].split(" ")[0] for p in found} \
         == {"Old.added", "Bare", "function"}
@@ -87,3 +87,21 @@ class Old:
         pass
 """
     assert doctest_coverage.names(source)["Old.size"] == (True, False)
+
+
+def test_public_definitions_in_control_flow(doctest_coverage):
+    source = '''
+if backend:
+    def available():
+        def local():
+            pass
+
+class Adapter:
+    try:
+        async def connect(self):
+            pass
+    except ImportError:
+        pass
+'''
+    assert set(doctest_coverage.names(source)) == {
+        "available", "Adapter", "Adapter.connect"}

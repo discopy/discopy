@@ -1,9 +1,10 @@
 """Check that a pull request touching ``discopy/`` adds a changelog fragment.
 
 Runs from ``changelog.yml`` with the files the pull request changes against
-its merge base, one ``<status>\\t<path>`` line each as ``git diff --name-status
---no-renames`` prints them, on standard input, and ``LABELS`` set to
-``no-changelog`` when the pull request carries that label, matched exactly.
+its merge base, as NUL-delimited status and path pairs from
+``git diff --name-status --no-renames -z``, on standard input. ``LABELS`` is
+set to ``no-changelog`` when the pull request carries that label, matched
+exactly.
 A fragment is ``changelog.d/<slug>.<section>[.<n>].md``, ``<section>`` one
 of the ``[[tool.towncrier.type]]`` directories of ``pyproject.toml``. Every
 fragment the pull request adds or edits must be named so, whatever it
@@ -42,10 +43,9 @@ def problems(changes, labels):
 
 
 def main():
-    changes = [tuple(line.split("\t")[:2]) for line in sys.stdin
-               if line.strip()]
+    fields = iter(os.fsdecode(sys.stdin.buffer.read()).split("\0")[:-1])
     labels = set(filter(None, os.environ.get("LABELS", "").split(",")))
-    found = problems([(s[0], path.strip()) for s, path in changes], labels)
+    found = problems(list(zip(fields, fields, strict=True)), labels)
     for problem in found:
         print(f"::error::{problem}")
     return 1 if found else 0

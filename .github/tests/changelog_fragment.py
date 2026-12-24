@@ -40,3 +40,15 @@ def test_the_sections_are_those_towncrier_compiles(changelog_fragment):
     with open(pyproject, "rb") as file:
         types = tomllib.load(file)["tool"]["towncrier"]["type"]
     assert {t["directory"] for t in types} == set(changelog_fragment.SECTIONS)
+
+
+def test_git_paths_with_non_ascii_and_whitespace(changelog_fragment):
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [sys.executable, changelog_fragment.__file__],
+        input="A\0discopy/café\t.py\0".encode(), capture_output=True,
+        env={}, check=False)
+    assert result.returncode == 1
+    assert b"discopy/ changed and no changelog.d/ fragment" in result.stdout

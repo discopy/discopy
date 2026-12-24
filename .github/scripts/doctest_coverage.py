@@ -40,6 +40,7 @@ def names(source):
         for child in ast.iter_child_nodes(node):
             if not isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef,
                                       ast.ClassDef)):
+                visit(child, prefix)
                 continue
             if child.name.startswith("_") or is_axiom(child):
                 continue
@@ -75,6 +76,7 @@ def problems(changes, labels, read_head, read_base):
         return []
     found = []
     for status, old, path in changes:
+        status = status[0]
         if (status not in "AMR" or not path.startswith("discopy/")
                 or not path.endswith(".py") or path in SKIP):
             continue
@@ -103,7 +105,7 @@ def main():
                if line.strip()]
     labels = set(filter(None, os.environ.get("LABELS", "").split(",")))
     base, head = os.environ["BASE_SHA"], os.environ["HEAD_SHA"]
-    found = problems([(s[0], p[0], p[-1]) for s, *p in changes], labels,
+    found = problems([(s, p[0], p[-1]) for s, *p in changes], labels,
                      lambda path: show(head, path),
                      lambda path: show(base, path))
     for problem in found:

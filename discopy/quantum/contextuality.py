@@ -61,9 +61,7 @@ inequality whose normalised violation by :math:`e` is exactly
 Quantum empirical models arise from local measurements on a state: the
 :class:`~discopy.quantum.channel.Functor` sends the circuit
 ``state >> m_1 @ ... @ m_n`` of each context to the distribution
-``F(state) >> F(m_1) @ ... @ F(m_n)``. They also arise from a photonic diagram
-with a classical input choosing the measurement of each party and a classical
-output giving its outcome, see :meth:`Model.from_diagram`.
+``F(state) >> F(m_1) @ ... @ F(m_n)``.
 
 The contextual fraction is differentiable through the linear program: its
 value is piecewise linear in :math:`v^e` and its gradient, wherever it is
@@ -712,62 +710,6 @@ class Model(Table):
              ).array.real.flatten()
             for choice in product(range(len(measurements[0])),
                                   repeat=len(measurements))])
-
-    @classmethod
-    # pylint: disable=too-many-arguments,too-many-positional-arguments
-    # The parties, their settings, outcomes and outputs, and the backend.
-    def from_diagram(cls, diagram, settings: int | Sequence[int] = 2,
-                     outcomes: int | None = None, backend=None,
-                     outputs: int | Sequence[int] = 1) -> Model:
-        """
-        The empirical model on a Bell scenario of a photonic diagram with one
-        classical input and some classical outputs for each party, the input
-        choosing the measurement of the party and the outputs its outcome,
-        evaluated by :func:`~discopy.photonic.contextuality.distributions`.
-
-        Parameters:
-            diagram : A :class:`~discopy.photonic.channel.Diagram` with
-                classical domain and codomain.
-            settings : The number of measurements of each party, or one
-                number for every party.
-            outcomes : The number of outcomes of each output wire, by default
-                one more than the largest outcome of non-zero probability.
-            backend : The backend evaluating the diagram.
-            outputs : The number of output wires of each party, or one
-                number for every party, the outcome of a party being the
-                tuple of the values of its wires in lexicographic order, so
-                that a measurement has ``outcomes ** outputs`` outcomes.
-
-        The probabilities are not normalised: a diagram that is not a channel,
-        e.g. a postselected one, does not give an empirical model unless it
-        is conditioned on its success with :meth:`normalise`.
-        """
-        # pylint: disable=import-outside-toplevel
-        # discopy.photonic is an optional dependency, in the photonic extra.
-        from discopy.photonic.contextuality import distributions
-        parties = len(diagram.dom.inside)
-        settings = parties * (settings, ) if isinstance(settings, int)\
-            else tuple(settings)
-        outputs = parties * (outputs, ) if isinstance(outputs, int)\
-            else tuple(outputs)
-        if len(outputs) != parties or len(set(outputs)) > 1:
-            raise ValueError(f"The {parties} parties need the same number "
-                             f"of outputs, got {outputs}.")
-        rows = distributions(diagram, settings, backend, outputs)
-        if outcomes is None:
-            outcomes = 1 + max(
-                max(section, default=0) for row in rows for section in row)
-        wires = sum(outputs)
-        table = np.zeros((len(rows), outcomes ** wires))
-        for row, distribution in zip(table, rows):
-            for section, probability in distribution.items():
-                if max(section, default=0) >= outcomes:
-                    raise ValueError(
-                        f"The outcomes {section} are not in {outcomes}.")
-                row[np.ravel_multi_index(
-                    section, wires * (outcomes, ))] = probability
-        return cls(Scenario.bell(
-            parties, settings, outcomes ** outputs[0]), table)
 
 
 class Inequality(Table):

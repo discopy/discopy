@@ -980,12 +980,7 @@ class Backend(ABC):
             facecolor=boundary_color, edgecolor=boundary_color)
 
     def draw_drawing(self, graph, **params):
-        """ Draw the regions, wires, boxes and spiders of a drawing, which a
-        :class:`double.Drawing <discopy.drawing.double.Drawing>` does itself.
-        """
-        if hasattr(graph, "draw_on"):
-            graph.draw_on(self, **params)
-            return
+        """ Draw the regions, wires, boxes and spiders of a drawing. """
         self.draw_regions(graph, **params)
         front = self.draw_wires(graph, **params)
         self.draw_boxes(graph, **params)

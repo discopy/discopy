@@ -100,10 +100,21 @@ def test_every_name_must_match_a_notebook(monkeypatch, capsys):
     assert "fixpoint" in capsys.readouterr().err
 
 
+@pytest.fixture
+def notebook_sources(tmp_path, monkeypatch):
+    root = tmp_path / "notebooks"
+    monkeypatch.setattr(export_notebooks, "NOTEBOOKS", root)
+    for name in ["diagrams", "qnlp", "photonic/fixpoints",
+                 "photonic/readme_example"]:
+        source = root / f"{name}.md"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.touch()
+
+
 @pytest.mark.parametrize("names, runs", [
     ([], False), (["readme_example"], True)])
 def test_an_unexecuted_notebook_runs_only_when_named(
-        monkeypatch, names, runs):
+        monkeypatch, names, runs, notebook_sources):
     rendered = []
     monkeypatch.setattr(export_notebooks, "render", lambda notebook, **_: (
         rendered.append(export_notebooks.name_of(notebook)) or True))
@@ -113,7 +124,8 @@ def test_an_unexecuted_notebook_runs_only_when_named(
     assert ("photonic/readme_example" in rendered) is runs
 
 
-def test_the_docs_build_does_not_run_an_unexecuted_notebook(monkeypatch):
+def test_the_docs_build_does_not_run_an_unexecuted_notebook(
+        monkeypatch, notebook_sources):
     pages, exported = {}, set()
     monkeypatch.delenv(export_notebooks.SKIP, raising=False)
     monkeypatch.setattr(export_notebooks, "export", lambda nb, **_: (
@@ -183,7 +195,7 @@ def test_generate_ignores_known_broken(monkeypatch):
 
 @pytest.mark.parametrize("published", [True, False])
 def test_a_build_that_runs_none_shows_what_main_rendered(
-        tmp_path, monkeypatch, published):
+        tmp_path, monkeypatch, published, notebook_sources):
     """Read the Docs runs no notebook: it shows the outputs the workflow
     pushed to the rendered-notebooks branch, and none for a notebook the
     branch lacks, for an unexecuted one, or for all when it is not there."""

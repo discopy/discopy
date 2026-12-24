@@ -27,5 +27,5 @@ jobs:
         LABELS: ${{ contains(github.event.pull_request.labels.*.name, 'no-changelog') && 'no-changelog' || '' }}
       shell: bash
       run: |
-        git diff --name-status --no-renames "$BASE_SHA...$HEAD_SHA" \
+        git diff --name-status --no-renames -z "$BASE_SHA...$HEAD_SHA" \
           | python3 -I .github/scripts/changelog_fragment.py
