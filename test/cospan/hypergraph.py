@@ -211,7 +211,7 @@ def test_Hypergraph_from_box_rotates_under_a_symmetric_functor():
     # next#989: photonic keeps its spiders as boxes, so its functor is symmetric
     for module in ("cotengra", "pyzx", "sympy"):  # what discopy.photonic imports
         importorskip(module)
-    diagram = importorskip("discopy.photonic.core.diagram")
+    from discopy.photonic.core import diagram
 
     x = diagram.Ty("bit")
     f, g = diagram.Box("f", x, x @ x), diagram.Box("g", x @ x, x)

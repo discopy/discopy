@@ -1,0 +1,1 @@
+`pytest --skip-extra` skips the two examples outside `test/optyx` that import `discopy.optyx`, instead of failing them without the `optyx` extra: a test of `test/hypergraph.py` asks for `cotengra`, `pyzx` and `sympy`, and the doctest of `feedback.Box.__repr__` is marked `+EXTRA` ([next#1022](https://github.com/rel-int/discopy-next/issues/1022)).

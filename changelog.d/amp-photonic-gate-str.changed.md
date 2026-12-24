@@ -1,0 +1,2 @@
+A gate of `discopy.photonic.qubits`, `modes` or `classical` prints its constructor call qualified by its module, e.g. `qubits.Ket(0)` for what printed `|0>` and `modes.PhotonLoss(0.5)` for `Loss(0.5)`, and the environment of a channel diagram binds the three modules, so the string of a channel diagram reads back. Drawings still label a gate by its name
+([next#1271](https://github.com/rel-int/discopy-next/pull/1271)).

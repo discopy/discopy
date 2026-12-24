@@ -1,0 +1,4 @@
+photonic
+========
+
+.. automodule:: discopy.photonic

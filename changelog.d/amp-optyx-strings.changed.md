@@ -1,0 +1,2 @@
+The amplitudes of a `zw.ZBox` given by a function compare by identity: two lambdas are no longer equal for having the same bytecode, nor is a box equal to its conjugate. Such amplitudes, and the boxes that hold them, are unhashable, as a `stream.Ty` is. The default amplitudes are the function `zw.occupation`, so that `ZBox(1, 2) == ZBox(1, 2)`
+([next#906](https://github.com/rel-int/discopy-next/pull/906)).

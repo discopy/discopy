@@ -1,0 +1,2 @@
+A ZW `ZBox` with the default amplitudes loads back from its tree, its dagger included, and one whose amplitudes are any other function refuses a tree with the library's message rather than JSON's `TypeError`; the dagger of a core optyx `Feedforward` is the `Feedback` of the dagger of its argument, and back for a feedback with the default state and effect, as for a channel: a core feedforward leaves its delay unwritten and a core `Feedback` takes `left`, refusing `True`
+([next#1024](https://github.com/rel-int/discopy-next/pull/1024)).

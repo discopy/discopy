@@ -13,8 +13,8 @@ dynamic = ["version"]
 description = "The Python toolkit for computing with string diagrams."
 readme = "README.md"
 requires-python = ">=3.12"
-license = "BSD-3-Clause"
-license-files = ["LICENSE"]
+license = "BSD-3-Clause AND Apache-2.0"
+license-files = ["LICENSE", "discopy/photonic/LICENSE", "discopy/photonic/NOTICE"]
 keywords = [
     "category theory",
     "string diagrams",
