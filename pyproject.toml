@@ -62,7 +62,6 @@ notebooks = ["discopy[notebooks]"]
 tensor = ["discopy[tensor]"]
 quantum = ["discopy[quantum]"]
 lambek = ["discopy[lambek]"]
-photonic = ["discopy[photonic]"]
 typst = ["discopy[typst]"]
 optimiser = ["discopy[optimiser]"]
 manim = ["discopy[manim]"]
@@ -73,7 +72,6 @@ all = [
     { include-group = "tensor" },
     { include-group = "quantum" },
     { include-group = "lambek" },
-    { include-group = "photonic" },
     { include-group = "typst" },
     { include-group = "optimiser" },
     { include-group = "manim" },
@@ -107,23 +105,8 @@ lambek = [
     "torch",
     "transformers",
 ]
-# discopy.photonic, under Apache-2.0: see discopy/photonic/LICENSE
-photonic = [
-    "cotengra",
-    "graphix >= 0.4",
-    "opt_einsum",
-    "perceval-quandela >= 1.3",
-    "pylatexenc >= 2.10",
-    "pytket >= 2.6.0",
-    "pytket-pyzx >= 0.36",
-    "pytket-qiskit[aer] >= 0.68.3",
-    "pyzx == 0.10.7",
-    "quimb",
-    "scipy",
-    "sympy",
-]
 test = [
-    "discopy[optimiser,lambek,notebooks,photonic,quantum]",
+    "discopy[optimiser,lambek,notebooks,quantum]",
     "coverage",
     "hypothesis",
     "marimo",
@@ -137,21 +120,16 @@ notebooks = [
     "anywidget",
     "ipykernel == 6.23.*",
     "marimo",
-    # imported by the notebooks in docs/notebooks/photonic
-    "seaborn",
-    "tqdm",
-    # cotengra pools over joblib when it can: its concurrent.futures fallback
-    # re-runs the .md file of a marimo notebook as a script (photonic/fixpoints)
-    "joblib",
 ]
 docs  = [
-    "discopy[notebooks,photonic]",
+    "discopy[notebooks]",
     "hypothesis",
     "jinja2 == 3.1.*",
     "myst-nb == 1.1.*",
     "myst-parser == 2.0.*",
     # executed by marimo when rendering the notebooks at docs build time
     "jax",
+    "sympy",
     "torch",
     "sphinx == 7.4.*",
     "sphinx-book-theme == 1.1.*",
@@ -297,22 +275,6 @@ no-matching-overload = "warn"
 too-many-positional-arguments = "warn"
 unsupported-operator = "warn"
 
-# discopy.photonic moved in as optyx with its own history (#276): the rules it
-# alone still breaks warn there, each set back to "error" by the pull request
-# that fixes its last instance there.
-[[tool.ty.overrides]]
-include = ["discopy/photonic/**"]
-
-[tool.ty.overrides.rules]
-call-non-callable = "warn"
-empty-body = "warn"
-invalid-assignment = "warn"
-invalid-attribute-override = "warn"
-invalid-type-form = "warn"
-missing-argument = "warn"
-not-iterable = "warn"
-unknown-argument = "warn"
-
 [tool.pytest.ini_options]
 pythonpath = [
     ".",
@@ -323,7 +285,6 @@ testpaths = [
     "test/*.py",
     "test/*/*.py",
     "test/lambek/*/*.py",
-    "test/photonic/compiler/*.py",
 ]
 norecursedirs = [
     ".hypothesis",

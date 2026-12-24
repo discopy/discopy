@@ -686,16 +686,13 @@ whose generators cannot be built from its objects.
 @cache
 def box_classes():
     """
-    Every class of box that the package defines, see #169, but for those of
-    :mod:`discopy.photonic`, vendored with constructors of its own.
+    Every class of box that the package defines, see #169.
     """
     import importlib
     import pkgutil
     import discopy
     classes = {}
     for info in pkgutil.walk_packages(discopy.__path__, "discopy."):
-        if info.name.startswith("discopy.photonic"):
-            continue
         try:
             module = importlib.import_module(info.name)
         except ImportError:  # it needs an extra, see test/plugin.py

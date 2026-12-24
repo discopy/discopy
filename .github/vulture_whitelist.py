@@ -28,8 +28,6 @@ from_spacy  # unused function (discopy/lambek/dependency.py:22)
 _.infix_finditer  # unused attribute (discopy/lambek/tokenise.py:65)
 set_backend  # unused function (discopy/matrix.py:1194)
 dagger_monoidality_symmetric  # unused variable (discopy/symmetric.py:295)
-CtrlX  # read by discopy/photonic/README.md, run by test/photonic/readme.py
-_.strict_phase_types  # read by pyzx.utils, set by discopy/photonic/core/zx.py
 dagger_involution_rigid  # unused variable (discopy/pivotal.py:288)
 dagger_contravariance_rigid  # unused variable (discopy/pivotal.py:291)
 rotate_contravariance_rigid  # unused variable (discopy/pivotal.py:297)
@@ -76,9 +74,6 @@ pytest_addoption  # unused function (proptest/conftest.py:137, test/plugin.py:44
 pytest_terminal_summary  # unused function (proptest/conftest.py:178)
 l0  # unused variable (test/drawing/nicer.py:24)
 _.pre_tokenizer  # unused attribute (test/lambek/bobcat.py:108)
-complicated_xor  # unused function (test/photonic/test_feed_forward.py:58)
-double_precision  # unused function (test/photonic/test_sampling.py:22)
-kron_truncation_Z  # unused function (test/photonic/test_zw_truncated_arrays.py:145)
 pytest_ignore_collect  # unused function (test/plugin.py:57)
 pytest_collect_file  # unused function (test/plugin.py:79)
 pytest_collection_modifyitems  # unused function (test/plugin.py:94)

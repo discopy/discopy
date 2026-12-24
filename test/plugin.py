@@ -9,10 +9,8 @@ it is named here.
 A module of ``discopy`` is imported by its name before it is collected:
 under ``--import-mode=importlib`` a module collected for its doctests while
 its package is not yet imported is executed twice, once by the package's own
-import and once by pytest, so a doctest of ``discopy/feedback.py`` run alone
-reads a ``Ty`` that ``copydiscard`` does not know, and one of
-``discopy/photonic/core/path.py`` an ``Amplitudes`` that ``eval`` does not
-return.
+import and once by pytest, so a doctest can read a ``Ty`` that
+``copydiscard`` does not know.
 """
 
 import importlib
@@ -35,10 +33,6 @@ UNIMPORTABLE = (
     "discopy/drawing/widget.py",
     "discopy/drawing/vision.py")
 
-# A package whose own import needs an extra, e.g. ``discopy.photonic``.
-UNIMPORTABLE_PACKAGES = ("discopy/photonic/", "test/photonic/")
-
-
 def pytest_addoption(parser):
     parser.addoption("--skip-extra", action="store_true", help=(
         "Skip what needs a dependency outside `uv sync --dev`, rather than "
@@ -47,9 +41,7 @@ def pytest_addoption(parser):
 
 def needs_extra(path):
     """ Whether the file or directory ``path`` needs an extra to import. """
-    posix = path.as_posix()
-    return posix.endswith(UNIMPORTABLE) or any(
-        package in posix + "/" for package in UNIMPORTABLE_PACKAGES)
+    return path.as_posix().endswith(UNIMPORTABLE)
 
 
 def pytest_ignore_collect(collection_path, config):

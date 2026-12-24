@@ -489,8 +489,7 @@ rule gives a diagram whose map is the host's with the image replaced
 
 [`DisCoLean/Statements/ZW.lean`](DisCoLean/Statements/ZW.lean) is about the
 qubit ZW calculus of Hadzihasanovic over a commutative ring `R`
-(arXiv:1709.08086, Chapter 5), which no module of DisCoPy implements:
-`discopy.photonic.core.zw` is the bosonic calculus. A diagram is a term on
+(arXiv:1709.08086, Chapter 5), which no Python module implements. A diagram is a term on
 eight generators, typed by its numbers of wires, and its matrix has the bit
 strings of its outputs for rows and those of its inputs for columns. Proved,
 over every commutative ring: two diagrams the rules prove equal have the same

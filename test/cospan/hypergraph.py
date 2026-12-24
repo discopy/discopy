@@ -1,6 +1,6 @@
 import random
 
-from pytest import importorskip, raises
+from pytest import raises
 
 from discopy.cospan.hypergraph import *
 from discopy.hypergraph import (
@@ -205,20 +205,6 @@ def test_Hypergraph_rotate():
         assert (graph.l.dom, graph.l.cod) == (graph.cod.l, graph.dom.l)
         assert graph.l.r == graph == graph.r.l
         assert graph.rotate() == box.rotate().to_hypergraph()
-
-
-def test_Hypergraph_from_box_rotates_under_a_symmetric_functor():
-    # next#989: photonic keeps its spiders as boxes, so its functor is symmetric
-    for module in ("cotengra", "pyzx", "sympy"):  # what discopy.photonic imports
-        importorskip(module)
-    diagram = importorskip("discopy.photonic.core.diagram")
-
-    x = diagram.Ty("bit")
-    f, g = diagram.Box("f", x, x @ x), diagram.Box("g", x @ x, x)
-    assert diagram.Diagram.Equation((f >> g).r, g.r >> f.r)
-    assert diagram.Diagram.Equation((f >> g).l, g.l >> f.l)
-    with raises(AxiomError):
-        diagram.Diagram.Equation((f >> g).r, f.r >> g.r)
 
 
 def test_Box():

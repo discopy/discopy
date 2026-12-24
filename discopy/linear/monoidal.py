@@ -57,8 +57,7 @@ dereliction, after the bang of ``f``.
 A :class:`Functor` into a category without a bang, e.g.
 :class:`~discopy.tensor.Diagram`, sends banged wires and boxes through its
 ``ob_map`` and ``ar_map``, e.g. ``!x`` to a Fock space and ``f.bang()`` to
-the second quantisation of ``f``, see the notebook
-:doc:`/notebooks/photonic/linear_logic`.
+the second quantisation of ``f``.
 """
 
 from __future__ import annotations

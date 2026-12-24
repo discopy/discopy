@@ -7,9 +7,8 @@ The qubit ZW calculus of Hadzihasanovic over a commutative ring `R`,
 arXiv:1709.08086, Chapter 5: its diagrams, its rules, its matrices and its
 normal form. The
 definitions are restated by `rfl`, and a theorem names the broken
-implementation it rules out where that is not plain from its statement. `Audit.lean` covers this file. No module of
-DisCoPy implements this calculus: `discopy.photonic.core.zw` is the bosonic
-one, of infinite dimension.
+implementation it rules out where that is not plain from its statement.
+`Audit.lean` covers this file. No Python module implements this calculus.
 -/
 
 namespace DisCoLean.Statements.ZW

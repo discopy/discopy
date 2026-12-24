@@ -14,11 +14,7 @@ proper stochastic morphisms, ``!f = f`` would make every ``f`` copyable.
 A bang of a semantic category is a choice of its own, e.g. that of a
 representable Markov category :cite:p:`FritzEtAl23`, whose distribution
 functor is right adjoint to the inclusion of the deterministic morphisms by
-a symmetric monoidal adjunction (their Proposition 3.15), or the Fock
-space of
-:mod:`~discopy.photonic`, see the notebook
-:doc:`/notebooks/photonic/linear_logic`;
-neither is built here.
+a symmetric monoidal adjunction (their Proposition 3.15).
 
 Summary
 -------

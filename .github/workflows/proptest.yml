@@ -48,7 +48,7 @@ jobs:
     - uses: ./.github/actions/setup
       with:
         python-version: "3.14"
-        groups: dev photonic
+        groups: dev
     - name: Restore this run's original plan
       id: restore
       if: github.run_attempt != 1
