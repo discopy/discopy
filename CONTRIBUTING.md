@@ -416,12 +416,14 @@ the classes of `discopy.abc`: regenerate it after changing them,
 the modules of `discopy/`, e.g. `DisCoLean/Monoidal/Diagram.lean` for
 `monoidal.Diagram`, and each file of `discolean/DisCoLean/Statements/` restates
 the definitions and the main theorems of one of them, except `English.lean`,
-which restates the English sentences of `discopy.lambek.abstract`. The last command is the differential test: Hypothesis draws cases,
+which restates the English sentences of `discopy.lambek.abstract`. The last
+command runs the documentation compiler checks and the monoidal differential
+test. Hypothesis draws cases for the differential test,
 the `oracle` answers them in one run and each answer is compared with the
 Python's; it is skipped when the binary is not built. `ORACLE_EXAMPLES` sets
 the number of cases per seed (2,000 by default) and `ORACLE_SEEDS` the seeds
 (`0` by default), e.g. `ORACLE_EXAMPLES=17000 ORACLE_SEEDS=0,1,2`. The `lean`
-GitHub workflow runs all four on `main` and on a pull request touching
+GitHub workflow runs these checks on `main` and on a pull request touching
 `discolean/`, `discopy/abc.py`, `discopy/lean.py`, `discopy/testable.py`,
 `discopy/lambek/abstract/`, `discopy/monoidal.py`, `discopy/cat.py`,
 `discopy/rewrite.py` or what installs the environment.
