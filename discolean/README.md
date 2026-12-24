@@ -4,9 +4,8 @@
 [Mathlib](https://github.com/leanprover-community/mathlib4): its library
 `DisCoLean` holds the categories of [`discopy.abc`](../discopy/abc.py)
 compiled to Lean, the proof that diagrams are the arrows of the free category
-with each structure, one module of DisCoPy at a time, and the models of the
-algorithms of [`discopy/egraph.py`](../discopy/egraph.py), linked to the Python
-by a differential test, and the terms of `cat` and `monoidal`.
+with each structure, one module of DisCoPy at a time, and the terms of
+`cat` and `monoidal`.
 
 ## Layout
 
@@ -111,15 +110,7 @@ strict premonoidal categories (`toABC` and `ofABC`), and `Diagram.free` says a
 compiled `MonoidalCategory.Functor` from Diagram(S) to any model is given by
 where it sends the generating objects and the boxes, and by nothing else.
 
-## The model of `discopy.egraph`
-
-A pure model of `partition`, the pure `EGraph` and the `Builder`, with
-theorems proved on the model. Nothing here is a proof about the Python:
-the two are linked by a differential test, the model run as an oracle against
-the Python on generated cases.
-
-The model mirrors `discopy/egraph.py` as of `45f9200`. A change to the
-algorithms there is followed here, or the differential test says so.
+## File reference
 
 | file | what it holds |
 | --- | --- |
@@ -131,23 +122,6 @@ algorithms there is followed here, or the differential test says so.
 | [`DisCoLean/Statements/Hopf.lean`](DisCoLean/Statements/Hopf.lean) | regular braiding, balancing and the half-ribbon element of a half-turn, restated |
 | [`DisCoLean/Monoidal/Coherence.lean`](DisCoLean/Monoidal/Coherence.lean) | the coherence of `monoidal`: Diagram(S) is the free model of its theory |
 | [`DisCoLean/Statements/Monoidal.lean`](DisCoLean/Statements/Monoidal.lean) | what is proved of the compiled categories, restated |
-| [`DisCoLean/Statements/EGraph.lean`](DisCoLean/Statements/EGraph.lean) | the definitions and the main theorems of the e-graph restated |
-| [`DisCoLean/EGraph/Partition.lean`](DisCoLean/EGraph/Partition.lean) | `partition` and the proof of `partition_least` |
-| [`DisCoLean/EGraph/Classes.lean`](DisCoLean/EGraph/Classes.lean) | lists of classes: normal ones are equal when they relate the same spiders |
-| [`DisCoLean/EGraph/Graph.lean`](DisCoLean/EGraph/Graph.lean) | the e-graph, `merge` and `add`, with the lemmas `merge_equivalence` is made of and `add_hashcons` |
-| [`DisCoLean/EGraph/Rebuild.lean`](DisCoLean/EGraph/Rebuild.lean) | `rebuild`, its termination, and that it is the least congruent equivalence |
-| [`DisCoLean/EGraph/History.lean`](DisCoLean/EGraph/History.lean) | operations and the fold of a history |
-| [`DisCoLean/EGraph/UnionFind.lean`](DisCoLean/EGraph/UnionFind.lean) | the labels of the builder: `root` with path halving, which ends on the root and keeps every root |
-| [`DisCoLean/EGraph/Builder.lean`](DisCoLean/EGraph/Builder.lean) | the `Builder`, method by method, and `build`, what it freezes into after a history |
-| [`DisCoLean/EGraph/Invariant.lean`](DisCoLean/EGraph/Invariant.lean) | the invariant of the builder, stated on the root of each spider |
-| [`DisCoLean/EGraph/Hashed.lean`](DisCoLean/EGraph/Hashed.lean) | entering a node in the hash-cons keeps it |
-| [`DisCoLean/EGraph/Place.lean`](DisCoLean/EGraph/Place.lean) | placing a node keeps it |
-| [`DisCoLean/EGraph/Link.lean`](DisCoLean/EGraph/Link.lean) | a class joining another keeps it |
-| [`DisCoLean/EGraph/Union.lean`](DisCoLean/EGraph/Union.lean) | `union` keeps it, relates its two spiders and lowers what `rebuild` has left to do |
-| [`DisCoLean/EGraph/Drain.lean`](DisCoLean/EGraph/Drain.lean) | `rebuild` keeps it and ends with an empty worklist |
-| [`DisCoLean/EGraph/Freeze.lean`](DisCoLean/EGraph/Freeze.lean) | what a builder freezes into, where `merge` and `rebuild` are those of the e-graph |
-| [`DisCoLean/EGraph/Add.lean`](DisCoLean/EGraph/Add.lean) | appending a node on new spiders keeps the invariant |
-| [`DisCoLean/EGraph/Building.lean`](DisCoLean/EGraph/Building.lean) | `add` is that of the e-graph, the builder of an e-graph, and the laws `building` and `adding` |
 | [`DisCoLean/Statements/Monoidal.lean`](DisCoLean/Statements/Monoidal.lean) | the same for diagrams: strict premonoidal categories, Diagram(S) and what is proved of it |
 | [`DisCoLean/Monoidal/Category.lean`](DisCoLean/Monoidal/Category.lean) | strict premonoidal categories |
 | [`DisCoLean/Monoidal/Diagram.lean`](DisCoLean/Monoidal/Diagram.lean) | Diagram(S), the proof that it is strict premonoidal and not monoidal |
@@ -253,34 +227,6 @@ algorithms there is followed here, or the differential test says so.
 | [`DisCoLean/Statements/Karoubi.lean`](DisCoLean/Statements/Karoubi.lean) | Scott's theorem, that the retracts are cartesian closed, and the adjunction `U ⊣ K`, restated |
 | [`Audit.lean`](Audit.lean) | fails on `sorry`, `native_decide` or an axiom beyond `propext`, `Quot.sound`, `Classical.choice` in a theorem of `DisCoLean/Statements`, which restates the main ones, or of [`DisCoLean.Monoidal.Rewrite`](DisCoLean/Monoidal/Rewrite.lean) |
 | [`Oracle.lean`](Oracle.lean) | the `oracle` executable: one JSON case per line in, the model's answer out |
-| [`test_oracle.py`](test_oracle.py) | the differential test against the Python |
-
-What is modelled, and what is not:
-
-- `partition n pairs` is modelled by its result, the least spider related to
-  each spider, not by its union-find: the model rewrites the whole list of
-  classes for each pair.
-- An e-graph is a list of nodes and the class of each spider: a node is a
-  box, given by a number, whether it is deterministic, and its input and
-  output spiders. There is no `Hypergraph`: no domain or codomain, and
-  left-monogamy and acyclicity are neither modelled nor needed.
-- `rebuild` runs on fuel, the sum of the classes, where the Python loops
-  until nothing changes: `rebuild_congruent` shows the fuel is enough.
-- `add` leaves out the `partition` of `EGraph.__init__`, which changes nothing
-  on normal classes.
-- The `Builder` keeps `least` and `parents` in arrays where the Python has
-  dictionaries, has no `heads` or `known`, since a node carries the number of
-  its box, and cuts `union` in three methods, `union`, `join` and `link`. Its
-  loops, in `root` and `rebuild`, run on fuel, which `building` shows is
-  enough. That law, a builder freezes into what its operations give in turn,
-  is proved for a valid e-graph whose nodes read spiders that are there, and
-  for the histories the Python accepts: each box added reads spiders that are
-  there and has the number of outputs of its head, each merge relates spiders
-  that are there.
-- Spiders are natural numbers and have no type: `partition` takes any pairs,
-  in the Python as in the model, and it is `EGraph.__init__` that refuses
-  classes relating spiders of two types. A valid e-graph of the model has
-  one number of outputs for each head, which the Python reads off the type.
 
 ## Diagrams are the morphisms of a premonoidal category
 

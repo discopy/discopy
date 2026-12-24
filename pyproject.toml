@@ -46,7 +46,6 @@ dependencies = [
 [dependency-groups]
 dev = [
     "coverage",
-    "egglog",
     "hypothesis",
     "marimo",
     "pyproject-flake8",
