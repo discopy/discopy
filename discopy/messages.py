@@ -14,16 +14,6 @@ WHISKER_BY_HIGHER = (
     "higher cell instead, e.g. with @.")
 ONLY_REVERSED = "A {} is not sliced, only reversed with [::-1]."
 NOT_GLOBULAR = "Expected a globular box, got boundaries {} -> {} and {} -> {}."
-NOT_A_SQUARE = "Expected the boundary of a square, got {} -> {}."
-NOT_HORIZONTAL = "Expected horizontal wires only, got {}."
-NOT_ONE_DIAGONAL = (
-    "Expected horizontal wires along the {} diagonal, got {} -> {}.")
-NOT_A_STAIRCASE = (
-    "Expected a staircase of vertical and horizontal wires along one "
-    "diagonal, got {}.")
-NOT_A_DOUBLE_WIRE = "Expected a {}, got {!r}."
-
-NOT_ON_DOUBLE_DRAWINGS = "A double drawing takes no {} yet."
 NOT_ATOMIC = "Expected {} of length 1, got length {} instead."
 NOT_CONNECTED = "{} is not boundary-connected."
 NOT_TRACEABLE = "Cannot trace {} with {}."
@@ -190,9 +180,6 @@ NOT_BOUNDARY_CONNECTED = (
 COLOURED_QUOTIENT = (
     "{} is coloured: a hypergraph or a map is symmetric, and a swap is "
     "ill-typed across 0-cells, so it would lose its colours.")
-COLOURED_STAIRCASE = (
-    "The regions of a staircase are coloured, which a hypergraph or a map "
-    "refuses: it is symmetric, and a swap is ill-typed across 0-cells.")
 NO_VALUES = "{} has no sample of values, see testable.values."
 NO_DAGGER = "There is no dagger here, so the dagger laws do not apply."
 SWAP_INVOLUTION = (
@@ -352,15 +339,6 @@ NOT_BANGED = (
 NEGATIVE_COPIES = "Expected a number of copies, got {}."
 WIRING_OUT_OF_RANGE = "Expected indices of the wires of {}, got {}."
 NOT_SHARED = "Expected banged variables to share, got {}."
-PHOTONIC_FEEDBACK = (
-    "A photonic feedback takes its memory undelayed and no number, so the "
-    "wait raises (next#803).")
-PHOTONIC_STRING = (
-    "The string and repr of a ZW ZBox whose amplitudes are a function, e.g. "
-    "ZBox(1, 2), do not read back: no string of a function does (next#812).")
-PHOTONIC_HYPERGRAPH_STRING = (
-    "The string of a photonic hypergraph is that of its diagram, which reads "
-    "back as a diagram, not as the hypergraph (next#812).")
 CHANNEL_SUBSCRIPT = (
     "A channel is over a dagger compact category, e.g. Channel[Tensor[float]]"
     ", got {!r} instead.")
