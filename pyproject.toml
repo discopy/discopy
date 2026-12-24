@@ -129,6 +129,8 @@ docs  = [
     "myst-parser == 2.0.*",
     # executed by marimo when rendering the notebooks at docs build time
     "jax",
+    "pytket",
+    "pyzx == 0.10.7",
     "sympy",
     "torch",
     "sphinx == 7.4.*",
