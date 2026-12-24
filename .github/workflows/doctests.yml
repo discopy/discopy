@@ -1,0 +1,33 @@
+name: doctests
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  doctest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - name: New public names of discopy/ have a doctest
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        LABELS: ${{ contains(github.event.pull_request.labels.*.name, 'no-doctest') && 'no-doctest' || '' }}
+      shell: bash
+      run: |
+        BASE_SHA="$(git merge-base "$BASE_SHA" "$HEAD_SHA")"
+        export BASE_SHA HEAD_SHA
+        git diff --name-status -M "$BASE_SHA" "$HEAD_SHA" \
+          | python3 -I .github/scripts/doctest_coverage.py
