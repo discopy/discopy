@@ -110,6 +110,8 @@ Changes since [`1.2.2`](https://github.com/discopy/discopy/releases/tag/1.2.2).
 - The notebook pages of the docs are titled by their first heading ([#825]).
 - Every pull request gets a preview of the docs from Read the Docs ([#824]).
 
+<!-- towncrier release notes start -->
+
 ## [1.2.2] - 2025-12-19
 
 See the [GitHub release](https://github.com/discopy/discopy/releases/tag/1.2.2).

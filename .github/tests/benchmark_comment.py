@@ -5,6 +5,8 @@ artifact staged by a run that has fewer, so most of these state what the
 job refuses to post.
 """
 
+import json
+
 import pytest
 
 BASE = "a" * 40
@@ -38,6 +40,7 @@ def pull():
 def test_the_honest_metadata_passes(benchmark_comment, data, run, pull):
     assert benchmark_comment.unreadable(data, run) is None
     assert benchmark_comment.unattested(data, run, []) is None
+    assert not benchmark_comment.retargeted(data, run, [])
     assert benchmark_comment.mismatch(
         data, run, pull, "discopy/discopy") is None
 
@@ -74,11 +77,46 @@ def test_unattested_rejects_a_run_belonging_elsewhere(
         "Benchmark run does not belong to this PR.")
 
 
-def test_unattested_rejects_a_run_on_another_base(
+def test_a_run_on_another_base_was_retargeted(
         benchmark_comment, data, run):
+    """A run listing the pull request on another base still belongs to
+    it: the pull request was retargeted while the run ran."""
     run["pull_requests"][0]["base"] = {"sha": "f" * 40}
-    assert benchmark_comment.unattested(data, run, []) == (
-        "Benchmark run does not belong to this PR.")
+    assert benchmark_comment.unattested(data, run, []) is None
+    assert benchmark_comment.retargeted(data, run, [])
+
+
+@pytest.mark.parametrize("fork", [False, True])
+def test_main_skips_a_retargeted_run_with_a_notice(
+        benchmark_comment, data, run, monkeypatch, tmp_path, capsys, fork):
+    """A retargeted run is skipped, not failed: nothing is posted and the
+    job exits 0, leaving the next run of the pull request to post. A run
+    from a fork lists no pull request, and the open pull request for its
+    head is the one on the new base."""
+    listed = dict(run["pull_requests"][0], base={"sha": "f" * 40})
+    run["pull_requests"] = [] if fork else [listed]
+    if fork:
+        run["head_repository"] = {"full_name": "someone/fork"}
+    (tmp_path / "benchmark-comment").mkdir()
+    (tmp_path / "benchmark-comment" / "metadata.json").write_text(
+        json.dumps(data))
+    (tmp_path / "event.json").write_text(json.dumps({"workflow_run": run}))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(tmp_path / "event.json"))
+    monkeypatch.setenv("GITHUB_REPOSITORY", "discopy/discopy")
+    calls = []
+
+    def call(url, *args):
+        calls.append(url)
+        assert "/pulls?head=" in url, f"{url} called for a retargeted run"
+        return [listed]
+    monkeypatch.setattr(benchmark_comment, "call", call)
+    benchmark_comment.main()
+    query = (f"{benchmark_comment.API}/repos/discopy/discopy/pulls"
+             "?head=someone:a-branch&state=open")
+    assert calls == ([query] if fork else [])
+    assert capsys.readouterr().out == (
+        "::notice::Skipping a comparison for a retargeted pull request.\n")
 
 
 def test_unattested_names_the_one_open_pull_request_of_a_fork(
@@ -135,3 +173,11 @@ def test_ours_takes_the_newest_of_several(benchmark_comment):
         {"id": 9, "user": bot, "body": marker, "created_at": "2026-08-27"},
         {"id": 5, "user": bot, "body": marker, "created_at": "2026-08-10"}]
     assert benchmark_comment.ours(comments)["id"] == 9
+
+
+def test_mismatch_rejects_a_deleted_head_repository(
+        benchmark_comment, data, run, pull):
+    pull["head"]["repo"] = None
+    run["head_repository"] = None
+    assert benchmark_comment.mismatch(data, run, pull, "discopy/discopy") == (
+        "Benchmark metadata does not match its source PR.")

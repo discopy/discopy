@@ -1,0 +1,31 @@
+name: changelog
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fragment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - name: A pull request touching discopy/ adds a changelog.d/ fragment
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        LABELS: ${{ contains(github.event.pull_request.labels.*.name, 'no-changelog') && 'no-changelog' || '' }}
+      shell: bash
+      run: |
+        git diff --name-status --no-renames "$BASE_SHA...$HEAD_SHA" \
+          | python3 -I .github/scripts/changelog_fragment.py
