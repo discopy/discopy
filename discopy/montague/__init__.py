@@ -377,7 +377,8 @@ def coordinator(kind: str = "and", typ: Sort = Prop) -> Formula | None:
     or ``None`` for any other sort. A verb phrase, from the noun phrase of
     its subject to a sentence, is coordinated under its subject, as
     Montague does, so that both conjuncts are of one individual: *a man
-    sleeps and runs* is not *a man sleeps and a man runs*.
+    sleeps and runs* is not *a man sleeps and a man runs*. A transitive
+    verb is coordinated under its subject and object alike.
 
     >>> vp = Quantifier >> Prop
     >>> sleeps, runs = (vp(name) for name in ("sleeps", "runs"))
@@ -390,16 +391,34 @@ def coordinator(kind: str = "and", typ: Sort = Prop) -> Formula | None:
     >>> print(coordinator("and", Predicate))
     (E >> Prop)(lambda p: (E >> Prop)(lambda q: E(lambda u: p(u) & q(u))))
     """
-    if typ == Prop:
+    return _coordinator(kind, typ, "surface")
+
+
+def _coordinator(kind: str, typ: Sort, scope: str) -> Formula | None:
+    vp = Quantifier >> Prop
+    if typ in (Prop, vp, Quantifier >> vp):
         if kind not in ("and", "or"):
             raise ValueError(f"Expected 'and' or 'or', got {kind}.")
-        return Prop(lambda p: Prop(
-            lambda q: p & q if kind == "and" else p | q))
-    if typ == Quantifier >> Prop and (conjoin := coordinator(kind)):
-        lift = lambda y: Predicate(lambda P: P(y))
-        return typ(lambda p: typ(lambda q: Quantifier(lambda S: S(E(
-            lambda y: conjoin(p(lift(y)))(q(lift(y))))))))
-    if not typ.is_exp or (inner := coordinator(kind, typ.base)) is None:
+        conjoin = lambda p, q: p & q if kind == "and" else p | q
+        if typ == Prop:
+            return Prop(lambda p: Prop(lambda q: conjoin(p, q)))
+        lift = lambda x: Predicate(lambda P: P(x))
+        if typ == vp:
+            return typ(lambda p: typ(lambda q: Quantifier(lambda S: S(E(
+                lambda y: conjoin(p(lift(y)), q(lift(y))))))))
+
+        def bind(p, q, S, O):
+            def both(x, y):
+                nx, ny = lift(x), lift(y)
+                return conjoin(p(nx)(ny), q(nx)(ny))
+            if scope == "inverse":
+                return O(E(lambda y: S(E(lambda x: both(x, y)))))
+            return S(E(lambda x: O(E(lambda y: both(x, y)))))
+
+        return typ(lambda p: typ(lambda q: Quantifier(
+            lambda S: Quantifier(lambda O: bind(p, q, S, O)))))
+    inner = _coordinator(kind, typ.base, scope) if typ.is_exp else None
+    if inner is None:
         return None
     return typ(lambda p: typ(lambda q: typ.exponent(
         lambda u: inner(p(u), q(u)).normal_form())))
@@ -474,6 +493,10 @@ def english(reading: str = "de_re") -> dict[str, list[Meaning]]:
     >>> assert words["every"] == [determiner("forall")]
     >>> assert words["seeks"] == [intensional_verb("de_re")]
     """
+    return _english(reading, "surface")
+
+
+def _english(reading: str, scope: str) -> dict[str, list[Meaning]]:
     def identity(typ):
         if typ.is_exp and typ.exponent == typ.base:
             return typ.exponent(lambda x: x)
@@ -483,7 +506,7 @@ def english(reading: str = "de_re") -> dict[str, list[Meaning]]:
         return None
 
     def coordinate(kind):
-        return lambda typ: coordinator(kind, typ.exponent)\
+        return lambda typ: _coordinator(kind, typ.exponent, scope)\
             if typ.is_exp and typ.base.is_exp\
             and typ.exponent == typ.base.exponent == typ.base.base else None
     vp = Quantifier >> Prop
@@ -726,7 +749,7 @@ class Lexicon(abstract.Lexicon):
             closed_class: bool = True):
         self.words, self.closed_class = dict(ar_map or {}), closed_class
         self.scope, self.reading = scope, reading
-        self.english = english(reading) if closed_class else {}
+        self.english = _english(reading, scope) if closed_class else {}
         ob_map = OB_MAP | {abstract.Ty(key) if isinstance(key, str) else key:
                            value for key, value in (ob_map or {}).items()}
         super().__init__(ob_map=ob_map, ar_map=self.meaning, cod=Syntax)
