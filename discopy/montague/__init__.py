@@ -406,6 +406,8 @@ def _coordinator(kind: str, typ: Sort, scope: str) -> Formula | None:
         if typ == vp:
             return typ(lambda p: typ(lambda q: Quantifier(lambda S: S(E(
                 lambda y: conjoin(p(lift(y)), q(lift(y))))))))
+        if scope not in ("surface", "inverse"):
+            raise ValueError(f"Expected 'surface' or 'inverse', got {scope}.")
 
         def bind(p, q, S, O):
             def both(x, y):

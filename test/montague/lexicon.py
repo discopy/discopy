@@ -249,3 +249,10 @@ def test_transitive_verbs_coordinate_under_both_quantifiers(word, connective):
     assert str(Lexicon(scope="inverse")(sentence)) == (
         "E.forall(lambda x: man(x) <= E.exists(lambda y: woman(y) & "
         f"(loves(y, x) {connective} hates(y, x))))")
+
+
+def test_transitive_coordinator_rejects_unknown_scope():
+    np, s = map(abstract.Ty, ("np", "s"))
+    tv = np >> (np >> s)
+    with pytest.raises(ValueError, match="Expected 'surface' or 'inverse'"):
+        Lexicon(scope="surfaec")((tv >> (tv >> tv))("and"))
