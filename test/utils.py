@@ -693,6 +693,26 @@ def test_Node_hash_agrees_with_equality():
         assert hash(node) == hash(node)
 
 
+@pytest.mark.parametrize("name", [" ", "$ $"])
+def test_blank_name_draws_no_label(name):
+    X = rigid.Ty(name)
+    assert rigid.Box(name, X, X).to_latex() == X.to_latex() == ""
+
+
+@pytest.mark.parametrize(
+    "name", [" ", "$ $", "&", '"', "`", "a\nb", "a\\b", "a\rb", "$a\nb$"])
+@pytest.mark.parametrize("params", [{}, {"to_tikz": True}, {"format": "typst"}])
+def test_any_name_is_a_label(name, params):
+    import matplotlib
+    matplotlib.use("Agg")
+    from discopy.monoidal import Ty, Box
+    if params.get("format") == "typst":
+        pytest.importorskip("typst")
+    for f in [Box(name, Ty("x"), Ty("y")), Box(name, Ty("x"), Ty("y"))[::-1],
+              Box("f", Ty(name), Ty("y"))]:
+        f.draw(show=False, **params)
+
+
 def test_to_manim_label_with_a_space():
     pytest.importorskip("manim")
     from discopy.monoidal import Box, Ty
