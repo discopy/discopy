@@ -1,0 +1,2 @@
+`feedback.Functor` maps a trace with the image of its memory, `mem=F(M)`, rather than counting the wires of the images, which a stream type does not have. An undelayed trace has no stream, so `dataflow.symmetric.Diagram.to_stream` raises `AxiomError` on one rather than `TypeError`, and `dataflow.markov` reads the laws of `DataflowCategory` on delayed feedbacks, `followed_by_naturality` declared failing with [next#909](https://github.com/rel-int/discopy-next/issues/909)
+([next#912](https://github.com/rel-int/discopy-next/pull/912)).

@@ -1,0 +1,2 @@
+`t >> u`, also written `u << t`, composes lambda terms as judgements: it substitutes the output of `t` for the one input of `u`, its free variable or the variable of its `Kappa`. `TermBase.to_closed` is gone: a functor translates a biclosed term into a closed one. A functor applied to a term evaluates it at every level, and a callable `ar_map` may send a box to a term
+([next#837](https://github.com/rel-int/discopy-next/pull/837)).

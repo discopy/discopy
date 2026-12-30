@@ -117,8 +117,8 @@ z
 " clip-path="url(#p1033af4a52)" style="fill: #ffffff; stroke: #000000; stroke-linejoin: miter"/>
    </g>
    <g id="text_1">
-    <!-- men -->
-    <g transform="translate(99.134375 110.759375) scale(0.1 -0.1)">
+    <!-- $\text{men}$ -->
+    <g transform="translate(99.1 110.759375) scale(0.1 -0.1)">
      <defs>
       <path id="DejaVuSans-6d" d="M 3328 2828 
 Q 3544 3216 3844 3400 
@@ -201,8 +201,8 @@ z
     </g>
    </g>
    <g id="text_2">
-    <!-- mortal -->
-    <g transform="translate(93.851562 254.759375) scale(0.1 -0.1)">
+    <!-- $\text{mortal}$ -->
+    <g transform="translate(93.85 254.759375) scale(0.1 -0.1)">
      <defs>
       <path id="DejaVuSans-6f" d="M 1959 3097 
 Q 1497 3097 1228 2736 
@@ -304,12 +304,12 @@ L 603 4863
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#DejaVuSans-6d"/>
-     <use xlink:href="#DejaVuSans-6f" transform="translate(97.412109 0)"/>
-     <use xlink:href="#DejaVuSans-72" transform="translate(158.59375 0)"/>
-     <use xlink:href="#DejaVuSans-74" transform="translate(199.707031 0)"/>
-     <use xlink:href="#DejaVuSans-61" transform="translate(238.916016 0)"/>
-     <use xlink:href="#DejaVuSans-6c" transform="translate(300.195312 0)"/>
+     <use xlink:href="#DejaVuSans-6d" transform="translate(0 0.015625)"/>
+     <use xlink:href="#DejaVuSans-6f" transform="translate(97.412109 0.015625)"/>
+     <use xlink:href="#DejaVuSans-72" transform="translate(158.59375 0.015625)"/>
+     <use xlink:href="#DejaVuSans-74" transform="translate(199.707031 0.015625)"/>
+     <use xlink:href="#DejaVuSans-61" transform="translate(238.916016 0.015625)"/>
+     <use xlink:href="#DejaVuSans-6c" transform="translate(300.195312 0.015625)"/>
     </g>
    </g>
   </g>

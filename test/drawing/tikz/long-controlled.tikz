@@ -1,4 +1,4 @@
-\begin{tikzpicture}[baseline=(0.base)]
+\begin{tikzpicture}[baseline=(0.base), x=0.6667in, y=0.6667in]
 \begin{pgfonlayer}{nodelayer}
 \node (0) at (0, 1.0) {};
 \node [] (1) at (0, 0) {};
@@ -45,7 +45,7 @@
 \node [] (42) at (2.25, 0.75) {};
 \node [] (43) at (2.75, 0.75) {};
 \node [] (44) at (2.75, 0.25) {};
-\node [style=none, fill=white] (45) at (2.5, 0.5) {Z};
+\node [style=none, font=\fontsize{8}{9.6}\selectfont] (45) at (2.5, 0.5) {$Z$};
 \node [] (46) at (3.5, 0.5) {};
 \node [] (47) at (2.75, 0.5) {};
 \node [circle, black] (48) at (3.5, 0.5) {};
@@ -56,36 +56,36 @@
 \node [circle, black] (53) at (4.5, 0.5) {};
 \end{pgfonlayer}
 \begin{pgfonlayer}{edgelayer}
-\draw [-, fill={white}] (1.center) to (2.center) to (3.center) to (4.center) to (1.center);
-\draw [in=90, out=-90] (5.center) to (6.center);
-\draw [in=90, out=-90] (7.center) to (8.center);
-\draw [in=90, out=-90] (9.center) to (10.center);
-\draw [in=90, out=-90] (11.center) to (12.center);
-\draw [in=90, out=-90] (13.center) to (14.center);
-\draw [in=90, out=-90] (15.center) to (16.center);
-\draw [in=90, out=-90] (17.center) to (18.center);
-\draw [in=90, out=-90] (19.center) to (20.center);
-\draw [in=90, out=-90] (21.center) to (22.center);
-\draw [in=90, out=-90] (23.center) to (24.center);
-\draw [in=90, out=-90] (25.center) to (26.center);
-\draw [in=90, out=-90] (27.center) to (28.center);
-\draw [in=90, out=-90] (29.center) to (30.center);
-\draw [in=90, out=-90] (31.center) to (32.center);
-\draw [in=90, out=-90] (33.center) to (34.center);
-\draw [in=90, out=-90] (12.center) to (21.center);
-\draw [in=90, out=-90] (14.center) to (23.center);
-\draw [in=0, out=180] (37.center) to (36.center);
-\draw [in=90, out=-90] (6.center) to (15.center);
-\draw [in=90, out=-90] (8.center) to (17.center);
-\draw [in=90, out=-90] (10.center) to (19.center);
-\draw [in=180, out=0] (39.center) to (36.center);
+\draw [-, fill={white}, draw={white}] (1.center) to (2.center) to (3.center) to (4.center) to (1.center);
+\draw (5.center) to (6.center);
+\draw (7.center) to (8.center);
+\draw (9.center) to (10.center);
+\draw (11.center) to (12.center);
+\draw (13.center) to (14.center);
+\draw (15.center) to (16.center);
+\draw (17.center) to (18.center);
+\draw (19.center) to (20.center);
+\draw (21.center) to (22.center);
+\draw (23.center) to (24.center);
+\draw (25.center) to (26.center);
+\draw (27.center) to (28.center);
+\draw (29.center) to (30.center);
+\draw (31.center) to (32.center);
+\draw (33.center) to (34.center);
+\draw (12.center) to (21.center);
+\draw (14.center) to (23.center);
+\draw (37.center) to (36.center);
+\draw (6.center) to (15.center);
+\draw (8.center) to (17.center);
+\draw (10.center) to (19.center);
+\draw (39.center) to (36.center);
 \draw [-, fill={white}] (41.center) to (42.center) to (43.center) to (44.center) to (41.center);
-\draw [in=90, out=-90] (22.center) to (31.center);
-\draw [in=0, out=180] (46.center) to (47.center);
-\draw [in=90, out=-90] (16.center) to (25.center);
-\draw [in=90, out=-90] (18.center) to (27.center);
-\draw [in=180, out=0] (49.center) to (50.center);
-\draw [in=90, out=-90] (24.center) to (33.center);
-\draw [in=0, out=180] (52.center) to (48.center);
+\draw (22.center) to (31.center);
+\draw (46.center) to (47.center);
+\draw (16.center) to (25.center);
+\draw (18.center) to (27.center);
+\draw (49.center) to (50.center);
+\draw (24.center) to (33.center);
+\draw (52.center) to (48.center);
 \end{pgfonlayer}
 \end{tikzpicture}

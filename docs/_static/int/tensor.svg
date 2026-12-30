@@ -172,8 +172,31 @@ z
 " clip-path="url(#pc97a8dc450)" style="fill: #ffffff; stroke: #000000; stroke-linejoin: miter"/>
    </g>
    <g id="dark-fill-13">
-    <!-- x -->
+    <!-- $x$ -->
     <g transform="translate(40.5 12.098437) scale(0.1 -0.1)">
+     <defs>
+      <path id="DejaVuSans-Oblique-78" d="M 3841 3500 
+L 2234 1784 
+L 3219 0 
+L 2559 0 
+L 1819 1388 
+L 531 0 
+L -166 0 
+L 1556 1844 
+L 641 3500 
+L 1300 3500 
+L 1972 2234 
+L 3144 3500 
+L 3841 3500 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#DejaVuSans-Oblique-78" transform="translate(0 0.3125)"/>
+    </g>
+   </g>
+   <g id="dark-fill-14">
+    <!-- $\text{x\_}$ -->
+    <g transform="translate(112.5 11.778125) scale(0.1 -0.1)">
      <defs>
       <path id="DejaVuSans-78" d="M 3513 3500 
 L 2247 1797 
@@ -190,14 +213,6 @@ L 2834 3500
 L 3513 3500 
 z
 " transform="scale(0.015625)"/>
-     </defs>
-     <use xlink:href="#DejaVuSans-78"/>
-    </g>
-   </g>
-   <g id="dark-fill-14">
-    <!-- x_ -->
-    <g transform="translate(112.5 11.820312) scale(0.1 -0.1)">
-     <defs>
       <path id="DejaVuSans-5f" d="M 3263 -1063 
 L 3263 -1509 
 L -63 -1509 
@@ -206,26 +221,26 @@ L 3263 -1063
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#DejaVuSans-78"/>
-     <use xlink:href="#DejaVuSans-5f" transform="translate(59.179688 0)"/>
+     <use xlink:href="#DejaVuSans-78" transform="translate(0 0.3125)"/>
+     <use xlink:href="#DejaVuSans-5f" transform="translate(59.179688 0.3125)"/>
     </g>
    </g>
    <g id="dark-fill-15">
-    <!-- x_ -->
-    <g transform="translate(40.5 65.820312) scale(0.1 -0.1)">
-     <use xlink:href="#DejaVuSans-78"/>
-     <use xlink:href="#DejaVuSans-5f" transform="translate(59.179688 0)"/>
+    <!-- $\text{x\_}$ -->
+    <g transform="translate(40.5 65.778125) scale(0.1 -0.1)">
+     <use xlink:href="#DejaVuSans-78" transform="translate(0 0.3125)"/>
+     <use xlink:href="#DejaVuSans-5f" transform="translate(59.179688 0.3125)"/>
     </g>
    </g>
    <g id="dark-fill-17">
-    <!-- x -->
+    <!-- $x$ -->
     <g transform="translate(112.5 66.098437) scale(0.1 -0.1)">
-     <use xlink:href="#DejaVuSans-78"/>
+     <use xlink:href="#DejaVuSans-Oblique-78" transform="translate(0 0.3125)"/>
     </g>
    </g>
    <g id="dark-fill-19">
-    <!-- v_ -->
-    <g transform="translate(184.5 11.820312) scale(0.1 -0.1)">
+    <!-- $\text{v\_}$ -->
+    <g transform="translate(184.5 11.778125) scale(0.1 -0.1)">
      <defs>
       <path id="DejaVuSans-76" d="M 191 3500 
 L 800 3500 
@@ -238,32 +253,126 @@ L 191 3500
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#DejaVuSans-76"/>
-     <use xlink:href="#DejaVuSans-5f" transform="translate(59.179688 0)"/>
+     <use xlink:href="#DejaVuSans-76" transform="translate(0 0.3125)"/>
+     <use xlink:href="#DejaVuSans-5f" transform="translate(59.179688 0.3125)"/>
     </g>
    </g>
    <g id="dark-fill-21">
-    <!-- v -->
+    <!-- $v$ -->
     <g transform="translate(256.5 12.098437) scale(0.1 -0.1)">
-     <use xlink:href="#DejaVuSans-76"/>
+     <defs>
+      <path id="DejaVuSans-Oblique-76" d="M 459 3500 
+L 1069 3500 
+L 1581 525 
+L 3256 3500 
+L 3866 3500 
+L 1875 0 
+L 1100 0 
+L 459 3500 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#DejaVuSans-Oblique-76" transform="translate(0 0.3125)"/>
     </g>
    </g>
    <g id="dark-fill-23">
-    <!-- v -->
+    <!-- $v$ -->
     <g transform="translate(184.5 138.098437) scale(0.1 -0.1)">
-     <use xlink:href="#DejaVuSans-76"/>
+     <use xlink:href="#DejaVuSans-Oblique-76" transform="translate(0 0.3125)"/>
     </g>
    </g>
    <g id="dark-fill-25">
-    <!-- v_ -->
-    <g transform="translate(256.5 137.820312) scale(0.1 -0.1)">
-     <use xlink:href="#DejaVuSans-76"/>
-     <use xlink:href="#DejaVuSans-5f" transform="translate(59.179688 0)"/>
+    <!-- $\text{v\_}$ -->
+    <g transform="translate(256.5 137.778125) scale(0.1 -0.1)">
+     <use xlink:href="#DejaVuSans-76" transform="translate(0 0.3125)"/>
+     <use xlink:href="#DejaVuSans-5f" transform="translate(59.179688 0.3125)"/>
     </g>
    </g>
    <g id="dark-fill-27">
-    <!-- y -->
-    <g transform="translate(112.5 210.098437) scale(0.1 -0.1)">
+    <!-- $y$ -->
+    <g transform="translate(112.5 210.078125) scale(0.1 -0.1)">
+     <defs>
+      <path id="DejaVuSans-Oblique-79" d="M 1588 -325 
+Q 1188 -997 936 -1164 
+Q 684 -1331 294 -1331 
+L -159 -1331 
+L -63 -850 
+L 269 -850 
+Q 509 -850 678 -719 
+Q 847 -588 1056 -206 
+L 1234 128 
+L 459 3500 
+L 1069 3500 
+L 1650 819 
+L 3256 3500 
+L 3859 3500 
+L 1588 -325 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#DejaVuSans-Oblique-79" transform="translate(0 0.3125)"/>
+    </g>
+   </g>
+   <g id="dark-fill-29">
+    <!-- $u$ -->
+    <g transform="translate(184.5 210.098437) scale(0.1 -0.1)">
+     <defs>
+      <path id="DejaVuSans-Oblique-75" d="M 428 1388 
+L 838 3500 
+L 1416 3500 
+L 1006 1409 
+Q 975 1256 961 1147 
+Q 947 1038 947 966 
+Q 947 700 1109 554 
+Q 1272 409 1569 409 
+Q 2031 409 2368 721 
+Q 2706 1034 2809 1563 
+L 3194 3500 
+L 3769 3500 
+L 3091 0 
+L 2516 0 
+L 2631 550 
+Q 2388 244 2052 76 
+Q 1716 -91 1338 -91 
+Q 878 -91 622 161 
+Q 366 413 366 863 
+Q 366 956 381 1097 
+Q 397 1238 428 1388 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#DejaVuSans-Oblique-75" transform="translate(0 0.3125)"/>
+    </g>
+   </g>
+   <g id="dark-fill-31">
+    <!-- $y$ -->
+    <g transform="translate(40.5 282.078125) scale(0.1 -0.1)">
+     <use xlink:href="#DejaVuSans-Oblique-79" transform="translate(0 0.3125)"/>
+    </g>
+   </g>
+   <g id="dark-fill-33">
+    <!-- $\text{x\_}$ -->
+    <g transform="translate(112.5 281.778125) scale(0.1 -0.1)">
+     <use xlink:href="#DejaVuSans-78" transform="translate(0 0.3125)"/>
+     <use xlink:href="#DejaVuSans-5f" transform="translate(59.179688 0.3125)"/>
+    </g>
+   </g>
+   <g id="dark-fill-35">
+    <!-- $\text{v\_}$ -->
+    <g transform="translate(184.5 353.778125) scale(0.1 -0.1)">
+     <use xlink:href="#DejaVuSans-76" transform="translate(0 0.3125)"/>
+     <use xlink:href="#DejaVuSans-5f" transform="translate(59.179688 0.3125)"/>
+    </g>
+   </g>
+   <g id="dark-fill-37">
+    <!-- $u$ -->
+    <g transform="translate(256.5 354.098437) scale(0.1 -0.1)">
+     <use xlink:href="#DejaVuSans-Oblique-75" transform="translate(0 0.3125)"/>
+    </g>
+   </g>
+   <g id="dark-fill-39">
+    <!-- $\text{y\_}$ -->
+    <g transform="translate(112.5 425.778125) scale(0.1 -0.1)">
      <defs>
       <path id="DejaVuSans-79" d="M 2059 -325 
 Q 1816 -950 1584 -1140 
@@ -283,12 +392,13 @@ L 2059 -325
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#DejaVuSans-79"/>
+     <use xlink:href="#DejaVuSans-79" transform="translate(0 0.3125)"/>
+     <use xlink:href="#DejaVuSans-5f" transform="translate(59.179688 0.3125)"/>
     </g>
    </g>
-   <g id="dark-fill-29">
-    <!-- u -->
-    <g transform="translate(184.5 210.098437) scale(0.1 -0.1)">
+   <g id="dark-fill-41">
+    <!-- $\text{u\_}$ -->
+    <g transform="translate(184.5 425.778125) scale(0.1 -0.1)">
      <defs>
       <path id="DejaVuSans-75" d="M 544 1381 
 L 544 3500 
@@ -314,51 +424,41 @@ z
 " transform="scale(0.015625)"/>
      </defs>
      <use xlink:href="#DejaVuSans-75"/>
-    </g>
-   </g>
-   <g id="dark-fill-31">
-    <!-- y -->
-    <g transform="translate(40.5 282.098437) scale(0.1 -0.1)">
-     <use xlink:href="#DejaVuSans-79"/>
-    </g>
-   </g>
-   <g id="dark-fill-33">
-    <!-- x_ -->
-    <g transform="translate(112.5 281.820312) scale(0.1 -0.1)">
-     <use xlink:href="#DejaVuSans-78"/>
-     <use xlink:href="#DejaVuSans-5f" transform="translate(59.179688 0)"/>
-    </g>
-   </g>
-   <g id="dark-fill-35">
-    <!-- v_ -->
-    <g transform="translate(184.5 353.820312) scale(0.1 -0.1)">
-     <use xlink:href="#DejaVuSans-76"/>
-     <use xlink:href="#DejaVuSans-5f" transform="translate(59.179688 0)"/>
-    </g>
-   </g>
-   <g id="dark-fill-37">
-    <!-- u -->
-    <g transform="translate(256.5 354.098437) scale(0.1 -0.1)">
-     <use xlink:href="#DejaVuSans-75"/>
-    </g>
-   </g>
-   <g id="dark-fill-39">
-    <!-- y_ -->
-    <g transform="translate(112.5 425.820312) scale(0.1 -0.1)">
-     <use xlink:href="#DejaVuSans-79"/>
-     <use xlink:href="#DejaVuSans-5f" transform="translate(59.179688 0)"/>
-    </g>
-   </g>
-   <g id="dark-fill-41">
-    <!-- u_ -->
-    <g transform="translate(184.5 425.820312) scale(0.1 -0.1)">
-     <use xlink:href="#DejaVuSans-75"/>
      <use xlink:href="#DejaVuSans-5f" transform="translate(63.378906 0)"/>
     </g>
    </g>
    <g id="text_1">
-    <!-- f -->
-    <g transform="translate(142.239844 182.759375) scale(0.1 -0.1)">
+    <!-- $f$ -->
+    <g transform="translate(142.2 182.759375) scale(0.1 -0.1)">
+     <defs>
+      <path id="DejaVuSans-Oblique-66" d="M 3059 4863 
+L 2969 4384 
+L 2419 4384 
+Q 2106 4384 1964 4261 
+Q 1822 4138 1753 3809 
+L 1691 3500 
+L 2638 3500 
+L 2553 3053 
+L 1606 3053 
+L 1013 0 
+L 434 0 
+L 1031 3053 
+L 481 3053 
+L 563 3500 
+L 1113 3500 
+L 1159 3744 
+Q 1278 4363 1576 4613 
+Q 1875 4863 2516 4863 
+L 3059 4863 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#DejaVuSans-Oblique-66" transform="translate(0 0.015625)"/>
+    </g>
+   </g>
+   <g id="text_2">
+    <!-- $\text{f\_}$ -->
+    <g transform="translate(139.7 398.6) scale(0.1 -0.1)">
      <defs>
       <path id="DejaVuSans-66" d="M 2375 4863 
 L 2375 4384 
@@ -382,14 +482,8 @@ L 2375 4863
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#DejaVuSans-66"/>
-    </g>
-   </g>
-   <g id="text_2">
-    <!-- f_ -->
-    <g transform="translate(139.739844 398.620313) scale(0.1 -0.1)">
-     <use xlink:href="#DejaVuSans-66"/>
-     <use xlink:href="#DejaVuSans-5f" transform="translate(35.205078 0)"/>
+     <use xlink:href="#DejaVuSans-66" transform="translate(0 0.015625)"/>
+     <use xlink:href="#DejaVuSans-5f" transform="translate(35.205078 0.015625)"/>
     </g>
    </g>
   </g>

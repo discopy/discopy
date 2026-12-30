@@ -1,0 +1,1 @@
+A hypergraph compares and hashes a box that carries diagrams, e.g. a `Curry` or a bubble, by its `args` read as hypergraphs, recursively, so that `Hypergraph[closed.markov.Diagram]` reads back from its string ([next#925](https://github.com/rel-int/discopy-next/pull/925)).

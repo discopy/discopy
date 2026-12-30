@@ -1,0 +1,2 @@
+`TermBase.canonical_form` rewrites the statements of a term and never a lambda: it inlines a `let` whose expression has one output used once, lifts a `let` out of an argument and nests lets on the right. `Diagram.to_term` reads a diagram in that form, so a box with one output used once is inlined, e.g. `(x @ x)(lambda x0, x1: h(f(x0), g(x1)))`, and evaluates back up to interchange; the `reading` law is now `t.eval().to_term()` alpha-equivalent to `t.closure().canonical_form()`
+([next#837](https://github.com/rel-int/discopy-next/pull/837)).

@@ -60,6 +60,7 @@ _Proof:_
 
 ```python {.marimo}
 from discopy.monoidal import Ty, Box, Equation
+from discopy.drawing import side_by_side
 
 x, y, z = Ty(*"xyz")
 f, g = Box('f', x, y), Box('g', y, z)
@@ -79,7 +80,7 @@ assert (a @ b).interchange(0, 1).interchange(0, 1) == a @ b
 
 A, B = a.to_drawing(), b.to_drawing()
 
-Equation(A @ B, A >> B, B @ A, B >> A)
+side_by_side(A @ B, A >> B, B @ A, B >> A, symbol="=")
 ```
 
 **Definition:** A monoidal category is enriched in commutative monoids (com.mon. enriched) if every homset is a commutative monoid such that composition and tensor are monoid homomorphisms.
@@ -93,11 +94,9 @@ $$
 $$0 \otimes f = 0 \circ f = 0 = f \circ 0 = f \otimes 0$$
 
 ```python {.marimo}
-from discopy.monoidal import Sum
+zero = a.zero(Ty(), Ty())
 
-zero = Sum((), Ty(), Ty())
-
-assert zero + a == Sum((a, )) == a + zero
+assert zero + a == a.Sum((a, )) == a + zero
 assert (a + b) + c == a + b + c == a + (b + c)
 assert (a + b) @ (c + d) == (a @ c) + (a @ d) + (b @ c) + (b @ d)
 assert (a + b) >> (c + d) == (a >> c) + (a >> d) + (b >> c) + (b >> d)
@@ -130,7 +129,7 @@ In terms of diagrams, the dagger is the vertical reflexion.
 We may draw asymmetric boxes to distinguish a generator from its dagger.
 
 ```python {.marimo}
-Equation(f, f[::-1], symbol="$\mapsto$")
+side_by_side(f, f[::-1], symbol="$\\mapsto$")
 ```
 
 ```python {.marimo}
@@ -185,57 +184,118 @@ $$.
 ### Braids and symmetry
 
 **Definition:** A (strict) monoidal category is braided if for every objects $A, B$ we have swaps:
-<!---->
-![Screenshot%202021-05-04%20at%2018.53.03.png](attachment:Screenshot%202021-05-04%20at%2018.53.03.png)
-<!---->
+
+```python {.marimo}
+from discopy import braided, symmetric
+from discopy.braided import Braid
+
+X1, X2, X3, X4 = map(braided.Ty, "ABCD")
+
+braided.Equation(Braid(X1, X2), Braid(X2, X1)[::-1], symbol="")
+```
+
 such that
 
-![Screenshot%202021-05-04%20at%2018.53.12.png](attachment:Screenshot%202021-05-04%20at%2018.53.12.png)
-<!---->
-![Screenshot%202021-05-04%20at%2018.53.17.png](attachment:Screenshot%202021-05-04%20at%2018.53.17.png)
-<!---->
-![Screenshot%202021-05-04%20at%2018.53.22.png](attachment:Screenshot%202021-05-04%20at%2018.53.22.png)
-<!---->
+```python {.marimo}
+braid_inverse = Braid(X1, X2) >> Braid(X1, X2)[::-1]
+inverse_braid = Braid(X2, X1)[::-1] >> Braid(X2, X1)
+assert braid_inverse.simplify() == braided.Id(X1 @ X2)\
+    == inverse_braid.simplify()
+
+braided.Equation(braid_inverse, braided.Id(X1 @ X2), inverse_braid)
+```
+
+```python {.marimo}
+f1, f2 = braided.Box("f", X1, X3), braided.Box("g", X2, X4)
+inverse = lambda left, right: braided.Diagram.braid(right, left)[::-1]
+
+braid_top = f1 @ f2 >> Braid(X3, X4)
+braid_bottom = Braid(X1, X2) >> f2 @ f1
+assert braid_top.naturality(1).naturality(0, left=False).normal_form()\
+    == braid_bottom.normal_form()
+
+inverse_top = f1 @ f2 >> Braid(X4, X3)[::-1]
+inverse_bottom = Braid(X2, X1)[::-1] >> f2 @ f1
+assert inverse_top.naturality(1, braid=inverse).naturality(
+    0, left=False, braid=inverse).normal_form() == inverse_bottom.normal_form()
+
+side_by_side(
+    braided.Equation(braid_top, braid_bottom),
+    braided.Equation(inverse_top, inverse_bottom))
+```
+
+```python {.marimo}
+left_hexagon = Braid(X1, X2) @ X3 >> X2 @ Braid(X1, X3)
+right_hexagon = X1 @ Braid(X2, X3) >> Braid(X1, X3) @ X2
+assert left_hexagon == braided.Diagram.braid(X1, X2 @ X3)
+assert right_hexagon == braided.Diagram.braid(X1 @ X2, X3)
+
+side_by_side(left_hexagon, right_hexagon)
+```
+
 **Definition:** A braided monoidal category is symmetric if
-![Screenshot%202021-05-04%20at%2018.59.19.png](attachment:Screenshot%202021-05-04%20at%2018.59.19.png)
-<!---->
+
+```python {.marimo}
+Y1, Y2 = map(symmetric.Ty, "AB")
+assert symmetric.Equation(
+    symmetric.Swap(Y1, Y2) >> symmetric.Swap(Y2, Y1), symmetric.Id(Y1 @ Y2))
+
+braided.Equation(Braid(X1, X2) >> Braid(X2, X1), braided.Id(X1 @ X2))
+```
+
 or equivalently
-![Screenshot%202021-05-04%20at%2021.50.08.png](attachment:Screenshot%202021-05-04%20at%2021.50.08.png)
-<!---->
+
+```python {.marimo}
+assert symmetric.Swap(Y1, Y2) == symmetric.Swap(Y2, Y1)[::-1]
+
+braided.Equation(Braid(X1, X2), Braid(X2, X1)[::-1])
+```
+
 **Lemma:** In a braided monoidal category, we can prove the Yang-Baxter equation.
-![Screenshot%202021-05-05%20at%2012.26.22.png](attachment:Screenshot%202021-05-05%20at%2012.26.22.png)
+
+```python {.marimo}
+yang_baxter_left = Braid(X1, X2) @ X3 >> X2 @ Braid(X1, X3)\
+    >> Braid(X2, X3) @ X1
+yang_baxter_right = X1 @ Braid(X2, X3) >> Braid(X1, X3) @ X2\
+    >> X3 @ Braid(X1, X2)
+assert braided.BraidWord(X1 @ X2 @ X3, [1, 2, 1])\
+    == braided.BraidWord(X1 @ X2 @ X3, [2, 1, 2])
+
+braided.Equation(yang_baxter_left, yang_baxter_right)
+```
+
 _Proof:_ Naturality + Hexagon.
 <!---->
 ### Compact closed categories
 
 **Recall:** In a right-rigid monoidal category, for every $L$ there is a right adjoint $R$ and a pair of arrows:
 <!---->
-![Screenshot%202021-05-04%20at%2018.40.32.png](attachment:Screenshot%202021-05-04%20at%2018.40.32.png)
+![Screenshot 2021-05-04 at 18.40.32](../_static/tallcat/2021-05-04-18.40.32.png)
 <!---->
 such that
-![Screenshot%202021-05-04%20at%2018.40.35.png](attachment:Screenshot%202021-05-04%20at%2018.40.35.png)
+![Screenshot 2021-05-04 at 18.40.35](../_static/tallcat/2021-05-04-18.40.35.png)
 <!---->
 **Lemma:** In a braided monoidal category, left and right adjoints collapse.
 
 _Proof:_ Define
-![Screenshot%202021-05-04%20at%2019.09.27.png](attachment:Screenshot%202021-05-04%20at%2019.09.27.png)
+![Screenshot 2021-05-04 at 19.09.27](../_static/tallcat/2021-05-04-19.09.27.png)
 <!---->
 Then from naturality we get:
 
-![Screenshot%202021-05-04%20at%2019.10.04.png](attachment:Screenshot%202021-05-04%20at%2019.10.04.png)
+![Screenshot 2021-05-04 at 19.10.04](../_static/tallcat/2021-05-04-19.10.04.png)
 <!---->
 **Definition:** A compact closed category is a rigid symmetric monoidal category.
 
 **Lemma:** In a compact closed category, the following equations hold:
-![Screenshot%202021-05-04%20at%2019.04.17.png](attachment:Screenshot%202021-05-04%20at%2019.04.17.png)
+![Screenshot 2021-05-04 at 19.04.17](../_static/tallcat/2021-05-04-19.04.17.png)
 <!---->
 **Definition:** The transpose of a process is given by:
-![Screenshot%202021-05-05%20at%2012.33.05.png](attachment:Screenshot%202021-05-05%20at%2012.33.05.png)
+![Screenshot 2021-05-05 at 12.33.05](../_static/tallcat/2021-05-05-12.33.05.png)
 <!---->
-**Definition:** A $\dagger$ compact closed category is a compact closed category with a dagger, such that swaps are unitaries and![Screenshot%202021-05-04%20at%2019.32.04.png](attachment:Screenshot%202021-05-04%20at%2019.32.04.png)
+**Definition:** A $\dagger$ compact closed category is a compact closed category with a dagger, such that swaps are unitaries and![Screenshot 2021-05-04 at 19.32.04](../_static/tallcat/2021-05-04-19.32.04.png)
 <!---->
 In a $\dagger$ compact closed category, we get a $\mathbb{Z}_2 \times \mathbb{Z}_2$ action on processes:
-![Screenshot%202021-05-05%20at%2012.33.44.png](attachment:Screenshot%202021-05-05%20at%2012.33.44.png)
+![Screenshot 2021-05-05 at 12.33.44](../_static/tallcat/2021-05-05-12.33.44.png)
 <!---->
 Compact closed categories allow to formulate the notion of **entanglement** in an abstract setting.
 
@@ -247,13 +307,13 @@ Compact closed categories allow to formulate the notion of **entanglement** in a
 
 _Proof:_ Suppose the cup is separable, then the identity factors through the unit.
 
-![Screenshot%202021-05-04%20at%2022.01.23.png](attachment:Screenshot%202021-05-04%20at%2022.01.23.png)
+![Screenshot 2021-05-04 at 22.01.23](../_static/tallcat/2021-05-04-22.01.23.png)
 <!---->
 **Lemma (Teleportation):**
-![Screenshot%202021-05-04%20at%2023.19.35.png](attachment:Screenshot%202021-05-04%20at%2023.19.35.png)
+![Screenshot 2021-05-04 at 23.19.35](../_static/tallcat/2021-05-04-23.19.35.png)
 <!---->
 _Proof:_
-![Screenshot%202021-05-04%20at%2023.20.39.png](attachment:Screenshot%202021-05-04%20at%2023.20.39.png)
+![Screenshot 2021-05-04 at 23.20.39](../_static/tallcat/2021-05-04-23.20.39.png)
 <!---->
 We can also formulate an abstract version of the **no-deleting** and **no-cloning** theorem.
 
@@ -267,112 +327,112 @@ _Proof:_ Take two parallel arrows $f, g : A \to B$, then their coname $\hat f, \
 
 **Definition:** Copying is an commutative, associative natural transformation $d_A : A \to A \otimes A$ such that:
 
-![Screenshot%202021-05-04%20at%2022.14.19.png](attachment:Screenshot%202021-05-04%20at%2022.14.19.png)
+![Screenshot 2021-05-04 at 22.14.19](../_static/tallcat/2021-05-04-22.14.19.png)
 <!---->
-![Screenshot%202021-05-04%20at%2022.14.23.png](attachment:Screenshot%202021-05-04%20at%2022.14.23.png)
+![Screenshot 2021-05-04 at 22.14.23](../_static/tallcat/2021-05-04-22.14.23.png)
 <!---->
 **Lemma:** If a braided monoidal category has copying, then:
 
-![Screenshot%202021-05-04%20at%2022.24.57.png](attachment:Screenshot%202021-05-04%20at%2022.24.57.png)
+![Screenshot 2021-05-04 at 22.24.57](../_static/tallcat/2021-05-04-22.24.57.png)
 <!---->
 _Proof:_
-![Screenshot%202021-05-04%20at%2022.27.41.png](attachment:Screenshot%202021-05-04%20at%2022.27.41.png)
+![Screenshot 2021-05-04 at 22.27.41](../_static/tallcat/2021-05-04-22.27.41.png)
 <!---->
-![Screenshot%202021-05-04%20at%2022.27.46.png](attachment:Screenshot%202021-05-04%20at%2022.27.46.png)
+![Screenshot 2021-05-04 at 22.27.46](../_static/tallcat/2021-05-04-22.27.46.png)
 <!---->
-**Theorem:** If a compact closed category has copying, then:![Screenshot%202021-05-04%20at%2022.25.26.png](attachment:Screenshot%202021-05-04%20at%2022.25.26.png)
+**Theorem:** If a compact closed category has copying, then:![Screenshot 2021-05-04 at 22.25.26](../_static/tallcat/2021-05-04-22.25.26.png)
 <!---->
 _Proof:_
-![Screenshot%202021-05-04%20at%2022.30.17.png](attachment:Screenshot%202021-05-04%20at%2022.30.17.png)
+![Screenshot 2021-05-04 at 22.30.17](../_static/tallcat/2021-05-04-22.30.17.png)
 <!---->
 ### Special commutative Frobenius algebras
 
 **Definition:** A Frobenius algebra is a pair of a monoid and comonoid such that:
-![Screenshot%202021-05-04%20at%2022.37.18.png](attachment:Screenshot%202021-05-04%20at%2022.37.18.png)
+![Screenshot 2021-05-04 at 22.37.18](../_static/tallcat/2021-05-04-22.37.18.png)
 <!---->
 **Definition:** A Frobenius algebra is dagger when the dagger of multiplication is comultiplication, and the dagger of unit is counit.
 
 **Definition:** A $\dagger$ Frobenius algebra is commutative when its monoid is commutative.
 
-**Definition:** A $\dagger$ Frobenius algebra is special when ![Screenshot%202021-05-04%20at%2022.37.28.png](attachment:Screenshot%202021-05-04%20at%2022.37.28.png)
+**Definition:** A $\dagger$ Frobenius algebra is special when ![Screenshot 2021-05-04 at 22.37.28](../_static/tallcat/2021-05-04-22.37.28.png)
 <!---->
 **Lemma:** Frobenius algebras are self-adjoint.
 
 _Proof:_ Define cups and caps
-![Screenshot%202021-05-04%20at%2022.46.07.png](attachment:Screenshot%202021-05-04%20at%2022.46.07.png)
+![Screenshot 2021-05-04 at 22.46.07](../_static/tallcat/2021-05-04-22.46.07.png)
 <!---->
-then![Screenshot%202021-05-04%20at%2022.46.04.png](attachment:Screenshot%202021-05-04%20at%2022.46.04.png)
+then![Screenshot 2021-05-04 at 22.46.04](../_static/tallcat/2021-05-04-22.46.04.png)
 <!---->
 **Lemma:** Homomorphisms of Frobenius algebras are isomorphisms, with inverse given by
 
-![Screenshot%202021-05-04%20at%2022.49.22.png](attachment:Screenshot%202021-05-04%20at%2022.49.22.png)
+![Screenshot 2021-05-04 at 22.49.22](../_static/tallcat/2021-05-04-22.49.22.png)
 <!---->
 _Proof:_ Suppose $f$ is a homomorphism of Frobenius algebras.
-![Screenshot%202021-05-04%20at%2022.49.59.png](attachment:Screenshot%202021-05-04%20at%2022.49.59.png)
+![Screenshot 2021-05-04 at 22.49.59](../_static/tallcat/2021-05-04-22.49.59.png)
 <!---->
-**Theorem (Spider Fusion):** Every connected diagram $d : A^{\otimes n} \to A^{\otimes m}$ generated by the co/monoid of a Frobenius algebra is equal to a spider-shaped diagram![Screenshot%202021-05-04%20at%2022.51.16.png](attachment:Screenshot%202021-05-04%20at%2022.51.16.png)
+**Theorem (Spider Fusion):** Every connected diagram $d : A^{\otimes n} \to A^{\otimes m}$ generated by the co/monoid of a Frobenius algebra is equal to a spider-shaped diagram![Screenshot 2021-05-04 at 22.51.16](../_static/tallcat/2021-05-04-22.51.16.png)
 <!---->
 _Proof:_ By induction, we move all the black comonoid below the white monoid.
 
-![Screenshot%202021-05-04%20at%2022.53.38.png](attachment:Screenshot%202021-05-04%20at%2022.53.38.png)
+![Screenshot 2021-05-04 at 22.53.38](../_static/tallcat/2021-05-04-22.53.38.png)
 <!---->
 **Theorem (Artin–Wedderburn):** in $\mathbf{FHilb}$, $\dagger$ special commutative Frobenius algebras are in one-to-one correspondance with orthonormal bases.
 
 _Proof:_ $C^\star$ algebra magic.
 
 The correspondance sends a $\dagger$ SCFA to the basis of copyable states:
-![Screenshot%202021-05-04%20at%2023.09.13.png](attachment:Screenshot%202021-05-04%20at%2023.09.13.png)
+![Screenshot 2021-05-04 at 23.09.13](../_static/tallcat/2021-05-04-23.09.13.png)
 <!---->
 It sends a basis to the Frobenius algebra given by:
-![Screenshot%202021-05-04%20at%2023.11.05.png](attachment:Screenshot%202021-05-04%20at%2023.11.05.png)
+![Screenshot 2021-05-04 at 23.11.05](../_static/tallcat/2021-05-04-23.11.05.png)
 <!---->
 Frobenius algebras not only characterise bases in $\mathbf{Hilb}$, they also allow us to formulate an abstract notion of **phases**.
 
 **Definition:** Given a $\dagger$SCFA, a phase is a state $a : 1 \to A$ such that:
 
-![Screenshot%202021-05-05%20at%2003.00.05.png](attachment:Screenshot%202021-05-05%20at%2003.00.05.png)
+![Screenshot 2021-05-05 at 03.00.05](../_static/tallcat/2021-05-05-03.00.05.png)
 <!---->
 It defines a phase shift map, a.k.a. diagonal unitary matrices:
-![Screenshot%202021-05-05%20at%2003.00.14.png](attachment:Screenshot%202021-05-05%20at%2003.00.14.png)
+![Screenshot 2021-05-05 at 03.00.14](../_static/tallcat/2021-05-05-03.00.14.png)
 <!---->
 **Lemma:** Phases form a group.
 
-![Screenshot%202021-05-05%20at%2003.00.26.png](attachment:Screenshot%202021-05-05%20at%2003.00.26.png)
+![Screenshot 2021-05-05 at 03.00.26](../_static/tallcat/2021-05-05-03.00.26.png)
 <!---->
 _Proof:_
 Associativity and unit follow from that of Frobenius algebras. Define the inverse as follows.
-![Screenshot%202021-05-05%20at%2003.06.15.png](attachment:Screenshot%202021-05-05%20at%2003.06.15.png)
+![Screenshot 2021-05-05 at 03.06.15](../_static/tallcat/2021-05-05-03.06.15.png)
 <!---->
 Then we get
-![Screenshot%202021-05-05%20at%2003.06.17.png](attachment:Screenshot%202021-05-05%20at%2003.06.17.png)
+![Screenshot 2021-05-05 at 03.06.17](../_static/tallcat/2021-05-05-03.06.17.png)
 <!---->
 ### Bialgebras and Hopf algebras
 
 Now that we've characterised orthonormal bases, we can look at how they interact.
 
 **Definition:** In a braided monoidal category, a bialgebra is a pair of monoid and comonoid such that:
-![Screenshot%202021-05-05%20at%2000.13.53.png](attachment:Screenshot%202021-05-05%20at%2000.13.53.png)
+![Screenshot 2021-05-05 at 00.13.53](../_static/tallcat/2021-05-05-00.13.53.png)
 
 **Example:** In $\mathbf{Set}$, a bialgebra is a monoid.
 <!---->
 **Definition:** A bialgebra is Hopf when it has an antipode $s : A \to A$ such that:
 
-![Screenshot%202021-05-05%20at%2000.16.53.png](attachment:Screenshot%202021-05-05%20at%2000.16.53.png)
+![Screenshot 2021-05-05 at 00.16.53](../_static/tallcat/2021-05-05-00.16.53.png)
 
 **Example:** In $\mathbf{Set}$, a Hopf algebra is a group.
 <!---->
 **Theorem:** Two bases are complementary if and only if their corresponding Frobenius algebras obey the Hopf law.
 
 _Proof:_ Define the antipode to be a zebra-snake.
-![Screenshot%202021-05-05%20at%2001.17.01.png](attachment:Screenshot%202021-05-05%20at%2001.17.01.png)
+![Screenshot 2021-05-05 at 01.17.01](../_static/tallcat/2021-05-05-01.17.01.png)
 <!---->
 Then the Hopf law holds if and only if for all $a$ in the white basis and $b$ in the black basis:
 
-![Screenshot%202021-05-05%20at%2001.15.03.png](attachment:Screenshot%202021-05-05%20at%2001.15.03.png)
+![Screenshot 2021-05-05 at 01.15.03](../_static/tallcat/2021-05-05-01.15.03.png)
 <!---->
 The right-hand side is equal to $1$ and the left-hand side simplifies to:
 
-![Screenshot%202021-05-05%20at%2001.15.08.png](attachment:Screenshot%202021-05-05%20at%2001.15.08.png)
+![Screenshot 2021-05-05 at 01.15.08](../_static/tallcat/2021-05-05-01.15.08.png)
 
 i.e. the probability $P(a \vert b)$ is constant.
 <!---->
@@ -411,9 +471,9 @@ Finding equations between unitary gates turns out to be difficult, even for two 
 **Reference:**
 _Relations for Clifford+T operators on two qubits_, Peter Selinger and Xiaoning Bian ([slides](https://mathstat.dal.ca/~xbian/talks/slides_cliffordt2.pdf))
 
-![Screenshot%202021-05-05%20at%2002.43.19.png](attachment:Screenshot%202021-05-05%20at%2002.43.19.png)
+![Screenshot 2021-05-05 at 02.43.19](../_static/tallcat/2021-05-05-02.43.19.png)
 <!---->
-![Screenshot%202021-05-05%20at%2002.43.28.png](attachment:Screenshot%202021-05-05%20at%2002.43.28.png)
+![Screenshot 2021-05-05 at 02.43.28](../_static/tallcat/2021-05-05-02.43.28.png)
 <!---->
 ### ZX-calculus
 
@@ -432,7 +492,7 @@ Qubit Quantum Mechanics_, Renaud Vilmart ([arXiv:1812.09114](https://arxiv.org/a
 
 **See also:** [https://zxcalculus.com/](https://zxcalculus.com/)
 <!---->
-![Screenshot%202021-05-05%20at%2002.53.07.png](attachment:Screenshot%202021-05-05%20at%2002.53.07.png)
+![Screenshot 2021-05-05 at 02.53.07](../_static/tallcat/2021-05-05-02.53.07.png)
 <!---->
 **Theorem:** The axioms above are complete for the subcategory of $\mathbf{Hilb}$ generated by $\mathbb{C}^2$.
 <!---->

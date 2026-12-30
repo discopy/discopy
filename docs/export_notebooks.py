@@ -1,68 +1,96 @@
 #!/usr/bin/env python
-"""Render the marimo notebooks in ``docs/notebooks`` for the documentation.
+"""Render the marimo notebooks in ``docs/notebooks`` as pages of the docs.
 
-For every ``docs/notebooks/*.md`` marimo notebook this module:
+For every ``docs/notebooks/*.md`` marimo notebook, this module writes the page
+``docs/notebooks/<name>.ipynb``, a Jupyter notebook exported by ``marimo
+export ipynb`` that myst-nb renders in the Sphinx theme like any other page:
+its markdown cells as prose and its code cells as highlighted code, each with
+its outputs below it, where ``<name>`` is the path of the notebook in
+``docs/notebooks`` without its suffix, e.g. ``qnlp``.
 
-1. runs it and exports the *computed* result to a self-contained HTML file in
-   ``docs/_static/notebooks/<name>.html`` (via ``marimo export html``), and
-2. writes a small reStructuredText page ``docs/notebooks/<name>.rst`` that
-   embeds that HTML in an ``<iframe>`` so Sphinx picks it up in the toctree.
-
-Both artefacts are generated (they are *not* committed): ``conf.py`` calls
-:func:`generate` from a ``builder-inited`` hook, so ``sphinx-build`` renders the
-notebooks as part of a normal docs build. If a notebook cannot be executed
-(e.g. an optional dependency is missing on Read the Docs) the build still
-succeeds -- the page falls back to a link to the notebook source.
+The page is the notebook as it ran, its outputs included, which is also kept
+in ``docs/_static/notebooks/<name>.ipynb``. Both are generated (they are *not*
+committed): ``conf.py`` calls :func:`generate` from a ``builder-inited`` hook,
+so ``sphinx-build`` runs the notebooks as part of a normal docs build. A
+notebook that the build does not run, or that fails, gets a page with its
+cells and no outputs. A build that runs none, as Read the Docs', shows instead
+the outputs that the ``build`` workflow computed on ``main`` and pushed to the
+:data:`BRANCH` branch, when it can download its tarball from
+:data:`RENDERED`.
 
 It can also be run as a script::
 
     python docs/export_notebooks.py            # render every notebook
     python docs/export_notebooks.py qnlp        # render a single notebook
     python docs/export_notebooks.py --check     # only check they execute
+    python docs/export_notebooks.py --check --jobs 4  # four at a time
+
+``--check`` fails when a notebook outside :data:`KNOWN_BROKEN` fails to
+execute, or when one in :data:`KNOWN_BROKEN` executes. The notebooks of
+:data:`UNEXECUTED` never run unless named.
 """
 from __future__ import annotations
 
 import argparse
+import base64
+import json
+import os
 import re
+import shutil
 import subprocess
 import sys
-from html import escape
-from pathlib import Path
+import tarfile
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
+from html import escape, unescape
+from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
+from urllib.request import urlopen
 
 DOCS = Path(__file__).resolve().parent
 NOTEBOOKS = DOCS / "notebooks"
-HTML_DIR = DOCS / "_static" / "notebooks"
+RENDERED_DIR = DOCS / "_static" / "notebooks"
+REPOSITORY = os.environ.get(
+    "READTHEDOCS_GIT_CLONE_URL",
+    "https://github.com/discopy/discopy").removesuffix(".git")
+ISSUES = "https://github.com/rel-int/discopy-next/issues/"
+# The environment variable that makes :func:`generate` run no notebook.
+SKIP = "DISCOPY_SKIP_NOTEBOOKS"
+# The branch the ``build`` workflow pushes the notebooks it rendered on
+# ``main`` to, as in :data:`RENDERED_DIR`, with a ``COMMIT`` file.
+BRANCH = "rendered-notebooks"
+# The environment variable holding the URL of a tarball of :data:`BRANCH`,
+# whose notebooks :func:`generate` shows when it runs none, as ``conf.py``
+# sets on Read the Docs.
+RENDERED = "DISCOPY_RENDERED_NOTEBOOKS"
 
-IFRAME = """\
-.. raw:: html
+# Notebooks that fail to execute on a bug an open issue tracks: ``--check``
+# expects them to fail and fails if one passes, so a stale entry cannot stay;
+# ``generate`` already shows any notebook that fails without its outputs.
+KNOWN_BROKEN: dict[str, str] = {}
 
-    <iframe class="marimo-notebook" src="../_static/notebooks/{name}.html"
-            title="{title}" loading="lazy"
-            style="width: 100%; height: 90vh; border: none;"></iframe>
-"""
+# Notebooks that neither the docs build nor ``--check`` runs, unless named on
+# the command line: their page has no outputs.
+UNEXECUTED: set[str] = set()
 
-THEME_STYLE = """\
-<style type="text/css">
-/* DisCoPy SVGs turn the elements tagged by drawing.backend.DARK_MODE_STYLE
-   white under a dark prefers-color-scheme; rendered inline in the notebook,
-   they read the browser preference rather than the notebook theme, so these
-   higher-specificity rules retag them by marimo's theme class instead. */
-.light [id^="dark-stroke"] path { stroke: #000000 !important; }
-.light [id^="dark-fill"] g, .light [id^="dark-fill"] use
-{ fill: #000000 !important; stroke: #000000 !important; }
-.dark [id^="dark-stroke"] path { stroke: #ffffff !important; }
-.dark [id^="dark-fill"] g, .dark [id^="dark-fill"] use
-{ fill: #ffffff !important; stroke: #ffffff !important; }
-</style>"""
+# How marimo wraps each output of a layout, e.g. ``mo.vstack``, in the HTML
+# it exports: a custom element that only marimo's own frontend renders.
+MIME_RENDERER = re.compile(
+    "<marimo-mime-renderer data-mime='([^']*)' data-data='([^']*)'>"
+    "</marimo-mime-renderer>")
+# How it wraps a collection in a layout, as JSON that :func:`text_of` reads.
+JSON_OUTPUT = re.compile(
+    "<marimo-json-output data-json-data='([^']*)'[^>]*></marimo-json-output>")
 
-FALLBACK = """\
-.. note::
 
-    This notebook could not be rendered in this build (a dependency needed to
-    execute it may be missing). You can read its source on GitHub:
-    `{name}.md <https://github.com/discopy/discopy/blob/main/docs/notebooks/{name}.md>`_.
-"""
+def notebooks() -> list[Path]:
+    """Every notebook in source order by name."""
+    return sorted(NOTEBOOKS.glob("*.md"))
+
+
+def name_of(notebook: Path) -> str:
+    """The path of ``notebook`` in ``docs/notebooks``, without its suffix."""
+    return notebook.relative_to(NOTEBOOKS).with_suffix("").as_posix()
 
 
 def title_of(notebook: Path) -> str:
@@ -85,75 +113,228 @@ def title_of(notebook: Path) -> str:
     return notebook.stem
 
 
-def export(notebook: Path, *, check: bool) -> None:
-    """Run ``notebook`` and export the computed HTML (unless ``check``)."""
+def to_ipynb(notebook: Path, output: Path, *, run: bool = False) -> None:
+    """Export ``notebook`` to the Jupyter notebook ``output``, its cells in
+    the order of the file, with their outputs when ``run``, and make it a
+    page with :func:`tidy`.
+
+    A notebook runs from its Python form, written by ``marimo convert``,
+    since marimo makes the file it runs the ``__main__`` module, which a
+    process spawned by :mod:`multiprocessing`, e.g. by cotengra's optimizer,
+    imports again: as Markdown it is a syntax error (#251).
+    """
+    output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory() as scratch:
-        if check:
-            output = Path(scratch) / f"{notebook.stem}.html"
-        else:
-            HTML_DIR.mkdir(parents=True, exist_ok=True)
-            output = HTML_DIR / f"{notebook.stem}.html"
-        subprocess.run(
-            [sys.executable, "-m", "marimo", "export", "html", notebook.name,
-             "-o", str(output), "-f"],
-            cwd=NOTEBOOKS, check=True)
-        add_theme_style(output, title_of(notebook))
+        source = Path(scratch) / f"{notebook.stem}.py" if run else notebook
+        path = os.pathsep.join(filter(None, (
+            str(DOCS.parent), os.environ.get("PYTHONPATH"))))
+        marimo = partial(
+            subprocess.run, cwd=notebook.parent,
+            env=os.environ | {"PYTHONPATH": path}, check=True)
+        if run:
+            marimo([sys.executable, "-m", "marimo", "convert", notebook.name,
+                    "-o", str(source)], stdout=subprocess.DEVNULL)
+        marimo([sys.executable, "-m", "marimo", "export", "ipynb",
+                str(source), "--sort", "top-down",
+                *(["--include-outputs"] if run else []),
+                "-o", str(output), "-f"])
+    tidy(output, title_of(notebook))
 
 
-def add_theme_style(output: Path, title: str) -> None:
-    """Insert :data:`THEME_STYLE` and ``title`` in an exported notebook."""
-    text = re.sub("<title>.*?</title>",
-                  lambda _: f"<title>{escape(title)}</title>",
-                  output.read_text(), count=1, flags=re.DOTALL)
-    output.write_text(text.replace("</head>", THEME_STYLE + "</head>", 1))
+def tidy(output: Path, title: str) -> None:
+    """Put the level-one heading of the exported notebook ``output`` first,
+    which Sphinx takes for the title of its page, ``title`` when it has none,
+    e.g. before the cell that imports marimo, and turn
+    each output that only marimo's frontend renders into one that myst-nb
+    does: a ``<marimo-mime-renderer>`` into what it shows, the JSON of a
+    collection, alone or in a layout, into its text.
+
+    A notebook links to the other pages by their ``.html`` path, relative to
+    its own page, which MyST keeps as they are only with
+    ``all_links_external``, rather than look them up as references.
+    """
+    data = json.loads(output.read_text())
+    data["metadata"]["myst"] = {"all_links_external": True}
+    headings = [i for i, cell in enumerate(data["cells"])
+                if cell["cell_type"] == "markdown"
+                and "".join(cell["source"]).startswith("# ")]
+    data["cells"].insert(0, data["cells"].pop(headings[0]) if headings else {
+        "cell_type": "markdown", "id": "title", "metadata": {},
+        "source": f"# {title}"})
+    for cell in data["cells"]:
+        for out in cell.get("outputs", []):
+            if "application/json" in out.get("data", {}):
+                value = out["data"].pop("application/json")
+                out["data"]["text/plain"] = text_of(
+                    json.loads(value) if isinstance(value, str) else value)
+            if "text/html" in out.get("data", {}):
+                html = MIME_RENDERER.sub(lambda match: html_of(*(
+                    json.loads(unescape(group)) for group in match.groups())),
+                    "".join(out["data"]["text/html"]))
+                out["data"]["text/html"] = JSON_OUTPUT.sub(
+                    lambda match: "<pre>{}</pre>".format(escape(text_of(
+                        json.loads(unescape(match[1]))))), html)
+    output.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+
+
+def html_of(mime: str, data) -> str:
+    """The HTML of the output ``data`` of type ``mime`` as marimo wraps it,
+    a mime bundle or a single type, with an image as an ``<img>`` that
+    follows the theme of the docs, as myst-nb's do."""
+    bundle = data if mime == "application/vnd.marimo+mimebundle"\
+        else {mime: data}
+    if "image/svg+xml" in bundle:
+        svg = base64.b64encode(bundle["image/svg+xml"].encode()).decode()
+        return f'<img src="data:image/svg+xml;base64,{svg}">'
+    if "image/png" in bundle:
+        return f'<img src="{escape(bundle["image/png"])}">'
+    if "text/html" in bundle:
+        return bundle["text/html"]
+    text = bundle.get("text/plain", next(iter(bundle.values()), ""))
+    return f"<pre>{escape(str(text))}</pre>"
+
+
+def text_of(value) -> str:
+    """The text of a collection as marimo outputs it in JSON, each item it
+    could not encode as ``"text/plain:<text>"``, e.g. a complex number."""
+    if isinstance(value, dict):
+        return "{" + ", ".join(
+            f"{key}: {text_of(item)}" for key, item in value.items()) + "}"
+    if isinstance(value, list):
+        return "[" + ", ".join(map(text_of, value)) + "]"
+    if isinstance(value, str) and re.match(r"text/plain(\+\w+)?:", value):
+        return value.split(":", 1)[1]
+    return repr(value)
+
+
+def export(notebook: Path, *, check: bool) -> None:
+    """Run ``notebook`` and export it with its outputs to
+    :data:`RENDERED_DIR`, or nowhere when ``check``."""
+    with TemporaryDirectory() as scratch:
+        output = Path(scratch) / "notebook.ipynb" if check\
+            else RENDERED_DIR / f"{name_of(notebook)}.ipynb"
+        to_ipynb(notebook, output, run=True)
+
+
+def download(url: str) -> set[str]:
+    """Extract the notebooks of the tarball of :data:`BRANCH` at ``url`` in
+    :data:`RENDERED_DIR`, returning their names.
+
+    Its files sit in one top-level directory, as in a GitHub archive.
+    """
+    names = set()
+    with urlopen(url, timeout=60) as response, tarfile.open(
+            fileobj=response, mode="r|gz") as archive:
+        for member in archive:
+            path = PurePosixPath(*PurePosixPath(member.name).parts[1:])
+            if not member.isfile() or ".." in path.parts\
+                    or path.suffix != ".ipynb":
+                continue
+            (RENDERED_DIR / path).parent.mkdir(parents=True, exist_ok=True)
+            (RENDERED_DIR / path).write_bytes(
+                archive.extractfile(member).read())
+            names.add(path.with_suffix("").as_posix())
+    return names
 
 
 def write_page(notebook: Path, *, rendered: bool) -> None:
-    """Write the reStructuredText page for ``notebook``."""
-    title = title_of(notebook)
-    body = (IFRAME if rendered else FALLBACK).format(
-        name=notebook.stem, title=escape(title))
-    (NOTEBOOKS / f"{notebook.stem}.rst").write_text(
-        f"{title}\n{'=' * len(title)}\n\n" + body)
+    """Write the page of ``notebook``: its rendering in :data:`RENDERED_DIR`
+    when ``rendered``, else its cells without outputs."""
+    name = name_of(notebook)
+    page = NOTEBOOKS / f"{name}.ipynb"
+    if rendered:
+        shutil.copyfile(RENDERED_DIR / f"{name}.ipynb", page)
+    else:
+        to_ipynb(notebook, page)
 
 
 def generate(*, strict: bool = False) -> None:
-    """Render every notebook to HTML and write its page (used by ``conf.py``).
+    """Run every notebook and write its page (used by ``conf.py``).
 
-    When ``strict`` is false a notebook that fails to execute falls back to a
-    link page instead of aborting the build.
+    When ``strict`` is false a notebook that fails to execute gets a page
+    without outputs instead of aborting the build. When the environment sets
+    :data:`SKIP` to ``1``, as CI does on a pull request, no notebook runs:
+    every page shows the outputs downloaded from :data:`RENDERED`, if it is
+    set and has them, or none, as does that of every notebook of
+    :data:`UNEXECUTED`. A notebook that fails to execute leaves nothing in
+    :data:`RENDERED_DIR`, so that the workflow does not push it to
+    :data:`BRANCH`. A build that runs none writes its pages in parallel.
     """
-    for notebook in sorted(NOTEBOOKS.glob("*.md")):
+    skip, downloaded = os.environ.get(SKIP) == "1", set()
+    if skip and os.environ.get(RENDERED):
+        try:
+            downloaded = download(os.environ[RENDERED])
+        except (OSError, tarfile.TarError) as error:
+            print(f"no rendered notebooks: {error}", file=sys.stderr)
+
+    def page(notebook: Path) -> None:
+        name = name_of(notebook)
+        if name in UNEXECUTED or skip:
+            return write_page(
+                notebook, rendered=name in downloaded - UNEXECUTED)
         try:
             export(notebook, check=False)
             write_page(notebook, rendered=True)
         except (subprocess.CalledProcessError, OSError):
             if strict:
                 raise
+            (RENDERED_DIR / f"{name}.ipynb").unlink(missing_ok=True)
             write_page(notebook, rendered=False)
+    with ThreadPoolExecutor(os.cpu_count() if skip else 1) as pool:
+        list(pool.map(page, notebooks()))
+
+
+def render(notebook: Path, *, check: bool) -> bool:
+    """Export ``notebook`` and write its page, saying whether it executed."""
+    print(f"rendering {name_of(notebook)}.md ...", flush=True)
+    try:
+        export(notebook, check=check)
+    except subprocess.CalledProcessError:
+        return False
+    if not check:
+        write_page(notebook, rendered=True)
+    return True
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("notebooks", nargs="*",
-                        help="notebook stems to render (default: all)")
+                        help="names or stems to render (default: all)")
     parser.add_argument("--check", action="store_true",
                         help="only check the notebooks execute, write nothing")
+    parser.add_argument("--jobs", type=int, default=1,
+                        help="how many notebooks to run at a time")
     args = parser.parse_args()
+    if args.jobs < 1:
+        parser.error("--jobs must be at least 1")
 
-    stems = set(args.notebooks)
-    selected = sorted(nb for nb in NOTEBOOKS.glob("*.md")
-                      if not stems or nb.stem in stems)
-    if not selected:
-        print("no matching notebooks found", file=sys.stderr)
+    names = set(args.notebooks)
+    selected = [nb for nb in notebooks() if {nb.stem, name_of(nb)} & names
+                or not names and name_of(nb) not in UNEXECUTED]
+    unmatched = names.difference(
+        *({nb.stem, name_of(nb)} for nb in selected))
+    if not selected or unmatched:
+        print("no matching notebooks found:", *sorted(unmatched),
+              file=sys.stderr)
         return 1
 
-    for notebook in selected:
-        print(f"rendering {notebook.name} ...", flush=True)
-        export(notebook, check=args.check)
-        if not args.check:
-            write_page(notebook, rendered=True)
-    return 0
+    with ThreadPoolExecutor(args.jobs) as pool:
+        executed = list(pool.map(
+            lambda notebook: render(notebook, check=args.check), selected))
+    failures, unexpected = [], []
+    for notebook, ok in zip(selected, executed):
+        name = name_of(notebook)
+        if args.check and name in KNOWN_BROKEN:
+            verdict = "unexpectedly passed" if ok else "known failure"
+            print(f"{name}: {verdict}, see {KNOWN_BROKEN[name]}",
+                  file=sys.stderr)
+            if ok:
+                unexpected.append(name)
+        elif not ok:
+            failures.append(name)
+    if failures:
+        print(f"failed to execute: {', '.join(failures)}", file=sys.stderr)
+    return 1 if failures or unexpected else 0
 
 
 if __name__ == "__main__":

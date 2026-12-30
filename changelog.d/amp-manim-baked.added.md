@@ -1,0 +1,2 @@
+`discopy.manim`: `Rewrite.to_movie` bakes the manim scene of a rewrite into pure manim code, every frame with its style and points, and `to_manim(doctest=...)` checks a gif of the docs against that code beside it, rendering the gif from it only when it or that code is missing, or under `OVERRIDE_DOCTEST_IMAGES`; manim is pinned to 0.22.1
+([next#1153](https://github.com/rel-int/discopy-next/pull/1153), [next#1156](https://github.com/rel-int/discopy-next/pull/1156)).

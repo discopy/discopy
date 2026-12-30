@@ -3,25 +3,42 @@ syntax
 
 DisCoPy's mathematical core: a zoo of diagrams, categories and functors.
 
+.. raw:: html
+    :file: architecture.html
+
+Peter Selinger, `A survey of graphical languages for monoidal categories
+<https://arxiv.org/abs/0908.3347>`_.
+
+.. currentmodule:: discopy
+
 .. autosummary::
     :template: module.rst
     :toctree: ../_api
 
-    discopy.abc
-    discopy.cat
-    discopy.monoidal
-    discopy.braided
-    discopy.balanced
-    discopy.symmetric
-    discopy.markov
-    discopy.closed
-    discopy.feedback
-    discopy.traced
-    discopy.biclosed
-    discopy.rigid
-    discopy.pivotal
-    discopy.ribbon
-    discopy.compact
-    discopy.frobenius
-    discopy.hypergraph
-    discopy.cmap
+    abc
+    cat
+    monoidal
+    spacial
+    braided
+    feedback
+    traced
+    dataflow
+    balanced
+    symmetric
+    copydiscard
+    markov
+    cartesian
+    mergenoise
+    comarkov
+    cocartesian
+    biproduct
+    closed
+    linear
+    rigid
+    pivotal
+    ribbon
+    compact
+    hypergraph
+    cospan
+    combinatorial
+    rewrite

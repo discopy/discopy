@@ -1,0 +1,1 @@
+`lambek.categorial.tree2diagram` draws `"bc"`, `"fx"`, `"bx"` and `"tr"` as the rules of `categorial.Diagram`, so their pregroup diagrams are cups, caps and swaps, where it drew a box named after the rule ([next#1018](https://github.com/rel-int/discopy-next/pull/1018)).

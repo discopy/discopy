@@ -34,16 +34,14 @@ circuit will be exactly equivalent to those of the DisCoPy circuit
 
 If `probabilities` is set to True, the output states of the PennyLane
 circuit will be the probabilities of the output states, equivalent
-to appending :class:`discopy.quantum.circuit.Measure` to all the
+to appending :class:`~discopy.quantum.gates.Measure` to all the
 open wires in the DisCoPy circuit.
 
-Once a :class:`PennyLaneCircuit` has been constructed, it
-can be evaluated with :func:`.eval()`. If the circuit contains only
-concrete parameters (i.e. no symbolic parameters), no arguments
-should be passed to `eval()`. If the circuit contains symbolic
-parameters, a list of the symbolic parameters and a list of their
-associated weights should be passed to `eval()` as `symbols=` and
-`weights=`.
+Once a :class:`PennyLaneCircuit` has been constructed, it can be
+evaluated with :meth:`PennyLaneCircuit.eval`, which takes no arguments.
+If the circuit contains symbolic parameters, first call
+:meth:`PennyLaneCircuit.initialise_concrete_params` with a dict from each
+symbol to its weight.
 """
 
 from __future__ import annotations
@@ -65,19 +63,21 @@ OP_MAP = {
     OpType.Y: qml.PauliY,
     OpType.Z: qml.PauliZ,
     OpType.S: qml.S,
-    OpType.Sdg: lambda wires: qml.S(wires=wires).inv(),
+    OpType.Sdg: lambda wires: qml.adjoint(qml.S(wires=wires)),
     OpType.T: qml.T,
-    OpType.Tdg: lambda wires: qml.T(wires=wires).inv(),
+    OpType.Tdg: lambda wires: qml.adjoint(qml.T(wires=wires)),
     OpType.H: qml.Hadamard,
     OpType.Rx: qml.RX,
     OpType.Ry: qml.RY,
     OpType.Rz: qml.RZ,
+    OpType.U1: qml.U1,
     OpType.CX: qml.CNOT,
     OpType.CY: qml.CY,
     OpType.CZ: qml.CZ,
     OpType.CRx: qml.CRX,
     OpType.CRy: qml.CRY,
     OpType.CRz: qml.CRZ,
+    OpType.CCX: qml.Toffoli,
     OpType.CU1: lambda a, wires: qml.ctrl(qml.U1(a, wires=wires[1]),
                                           control=wires[0]),
     OpType.SWAP: qml.SWAP,
@@ -132,7 +132,7 @@ def extract_ops_from_tk(tk_circ):
 
     Parameters
     ----------
-    tk_circ : :class:`discopy.quantum.tk.Circuit`
+    tk_circ : :class:`~discopy.quantum.tk.Circuit`
         The pytket circuit to extract the operations from.
 
     Returns
@@ -167,7 +167,7 @@ def get_post_selection_dict(tk_circ):
 
     Parameters
     ----------
-    tk_circ : :class:`discopy.quantum.tk.Circuit`
+    tk_circ : :class:`~discopy.quantum.tk.Circuit`
         The pytket circuit to extract the post-selections from.
 
     Returns
@@ -191,7 +191,7 @@ def to_pennylane(disco_circuit: Circuit, probabilities=False,
 
     Parameters
     ----------
-    disco_circuit : :class:`discopy.quantum.circuit.Circuit`
+    disco_circuit : :class:`~discopy.quantum.circuit.Circuit`
         The DisCoPy circuit to convert to PennyLane.
     probabilities : bool, default: False
         Determines whether the PennyLane
@@ -217,9 +217,10 @@ def to_pennylane(disco_circuit: Circuit, probabilities=False,
         The PennyLane circuit equivalent to the input DisCoPy circuit.
     """
     if disco_circuit.is_mixed:
-        raise ValueError('Only pure quantum circuits are currently '
-                         'supported.')
+        raise ValueError("Only pure quantum circuits are currently "
+                         "supported.")
 
+    disco_circuit = disco_circuit.to_gates()
     tk_circ = disco_circuit.to_tk()
     op_list, params_list, wires_list, symbols_set = \
         extract_ops_from_tk(tk_circ)
@@ -243,8 +244,8 @@ def to_pennylane(disco_circuit: Circuit, probabilities=False,
                             diff_method)
 
 
-STATE_BACKENDS = ['default.qubit', 'lightning.qubit', 'qiskit.aer']
-STATE_DEVICES = ['aer_simulator_statevector', 'statevector_simulator']
+STATE_BACKENDS = ["default.qubit", "lightning.qubit", "qiskit.aer"]
+STATE_DEVICES = ["aer_simulator_statevector", "statevector_simulator"]
 
 
 class PennyLaneCircuit:
@@ -279,26 +280,26 @@ class PennyLaneCircuit:
         configuration.
         """
         if backend_config is None:
-            backend = 'default.qubit'
+            backend = "default.qubit"
             backend_config = {}
         else:
-            backend = backend_config.pop('backend')
+            backend = backend_config.pop("backend")
 
-        if backend == 'honeywell.hqs':
+        if backend == "honeywell.hqs":
             try:
-                backend_config['machine'] = backend_config.pop('device')
-            except KeyError:
-                raise ValueError('When using the honeywell.hqs provider, '
-                                 'a device must be specified.')
-        elif 'device' in backend_config:
-            backend_config['backend'] = backend_config.pop('device')
+                backend_config["machine"] = backend_config.pop("device")
+            except KeyError as error:
+                raise ValueError("When using the honeywell.hqs provider, "
+                                 "a device must be specified.") from error
+        elif "device" in backend_config:
+            backend_config["backend"] = backend_config.pop("device")
 
         if not self._probabilities:
             if backend not in STATE_BACKENDS:
-                raise ValueError(f'The {backend} backend is not '
-                                 'compatible with state outputs.')
-            elif ('backend' in backend_config
-                  and backend_config['backend'] not in STATE_DEVICES):
+                raise ValueError(f"The {backend} backend is not "
+                                 "compatible with state outputs.")
+            elif ("backend" in backend_config
+                  and backend_config["backend"] not in STATE_DEVICES):
                 raise ValueError(f'The {backend_config["backend"]} '
                                  'device is not compatible with state '
                                  'outputs.')
@@ -340,18 +341,13 @@ class PennyLaneCircuit:
     def draw(self):
         """
         Print a string representation of the circuit
-        similar to `qml.draw`, but including post-selection.
-
-        Parameters
-        ----------
-        symbols : list of :class:`sympy.core.symbol.Symbol`, default: None
-            The symbols from the original DisCoPy circuit.
-        weights : list of :class:`torch.FloatTensor`, default: None
-            The weights to substitute for the symbols.
+        similar to `qml.draw`, but including post-selection, on its concrete
+        parameters, set with :meth:`initialise_concrete_params` when it has
+        symbolic ones.
         """
         if self._concrete_params is None:
-            raise ValueError('Cannot draw circuit with symbolic parameters. '
-                             'Initialise concrete parameters first.')
+            raise ValueError("Cannot draw circuit with symbolic parameters. "
+                             "Initialise concrete parameters first.")
 
         wires = (qml.draw(self._circuit)
                  (self._concrete_params).split("\n"))
@@ -372,16 +368,16 @@ class PennyLaneCircuit:
             compatible with the post-selections.
         """
         keep_indices = []
-        fixed = ['0' if self._post_selection.get(i, 0) == 0 else
-                 '1' for i in range(self._n_qubits)]
+        fixed = ["0" if self._post_selection.get(i, 0) == 0 else
+                 "1" for i in range(self._n_qubits)]
         open_wires = set(range(self._n_qubits)) - self._post_selection.keys()
-        permutations = [''.join(s) for s in product('01',
+        permutations = ["".join(s) for s in product("01",
                                                     repeat=len(open_wires))]
         for perm in permutations:
             new = fixed.copy()
             for i, open in enumerate(open_wires):
                 new[open] = perm[i]
-            keep_indices.append(int(''.join(new), 2))
+            keep_indices.append(int("".join(new), 2))
         return keep_indices
 
     def make_circuit(self):
@@ -426,7 +422,7 @@ class PennyLaneCircuit:
 
         open_wires = self._n_qubits - len(self._post_selection)
         post_selected_states = states[self._valid_states]
-        post_selected_states *= (self._scale ** 2 if self._probabilities
+        post_selected_states *= (abs(self._scale) ** 2 if self._probabilities
                                  else self._scale)
 
         if post_selected_states.shape[0] == 1:
@@ -463,16 +459,8 @@ class PennyLaneCircuit:
 
     def eval(self):
         """
-        Evaluate the circuit. The symbols should be those
-        from the original DisCoPy diagram, which will be substituted
-        for the concrete parameters in weights.
-
-        Parameters
-        ----------
-        symbols : list of :class:`sympy.core.symbol.Symbol`, default: None
-            The symbols from the original DisCoPy circuit.
-        weights : list of :class:`torch.FloatTensor`, default: None
-            The weights to substitute for the symbols.
+        Evaluate the circuit on its concrete parameters, set with
+        :meth:`initialise_concrete_params` when it has symbolic ones.
 
         Returns
         -------
@@ -480,6 +468,6 @@ class PennyLaneCircuit:
             The post-selected output of the circuit.
         """
         if self._concrete_params is None:
-            raise ValueError('Initialise concrete parameters first.')
+            raise ValueError("Initialise concrete parameters first.")
 
         return self.post_selected_circuit(self._concrete_params)

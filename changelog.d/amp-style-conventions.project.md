@@ -1,0 +1,1 @@
+`STYLE.md` names things as a mathematician would (upper-case objects, lower-case arrows and terms, variables named after their types, `F, G` functors, `C, D` categories, Greek transformations) and asks for British spelling and numpydoc ([next#840](https://github.com/rel-int/discopy-next/pull/840)).

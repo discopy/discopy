@@ -14,7 +14,7 @@ CONTROL_HEIGHT = 30
 def get_size(d, key):
     if key not in d:
         return None
-    m = re.match('(\\d+)(|%|px)$', d[key])
+    m = re.match("(\\d+)(|%|px)$", d[key])
     if not m:
         raise ValueError("invalid size %r" % d[key])
     return int(m.group(1)), m.group(2) or "px"
@@ -89,9 +89,9 @@ def depart_youtube_node(self, node):
 
 def visit_youtube_node_latex(self, node):
     self.body.append(
-        '\\begin{quote}\\begin{center}\\fbox{'
-        '\\url{https://youtu.be/%s}}\\end{center}\\end{quote}' %
-        node['id'])
+        "\\begin{quote}\\begin{center}\\fbox{"
+        "\\url{https://youtu.be/%s}}\\end{center}\\end{quote}" %
+        node["id"])
 
 
 class YouTube(Directive):
@@ -125,19 +125,20 @@ class YouTube(Directive):
 
 
 def unsupported_visit_youtube(self, node):
-    self.builder.warn('youtube: unsupported output format (node skipped)')
+    self.builder.warn("youtube: unsupported output format (node skipped)")
     raise nodes.SkipNode
 
 
 _NODE_VISITORS = {
-    'html': (visit_youtube_node, depart_youtube_node),
-    'latex': (visit_youtube_node_latex, depart_youtube_node),
-    'man': (unsupported_visit_youtube, None),
-    'texinfo': (unsupported_visit_youtube, None),
-    'text': (unsupported_visit_youtube, None)
+    "html": (visit_youtube_node, depart_youtube_node),
+    "latex": (visit_youtube_node_latex, depart_youtube_node),
+    "man": (unsupported_visit_youtube, None),
+    "texinfo": (unsupported_visit_youtube, None),
+    "text": (unsupported_visit_youtube, None)
 }
 
 
 def setup(app):
     app.add_node(youtube, **_NODE_VISITORS)
     app.add_directive("youtube", YouTube)
+    return {"parallel_read_safe": True, "parallel_write_safe": True}

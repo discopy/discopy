@@ -13,7 +13,7 @@ permissions:
 # Supersede a pull request's own runs, but let a push to main finish: every
 # run measures two commits and cancelling one throws away the pair.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -23,7 +23,7 @@ jobs:
       github.event_name != 'pull_request'
       || contains(github.event.pull_request.labels.*.name, 'benchmark')
     runs-on: ubuntu-latest
-    timeout-minutes: 30   # every run benchmarks two commits, ~4 min each
+    timeout-minutes: 45   # a run benchmarks up to two commits, 5 to 12 min each
     env:
       # Pull requests run the small/medium default sizes, main and manual
       # dispatch the full tail. Both runs need the same sizes to compare.
@@ -90,7 +90,7 @@ jobs:
     - name: Benchmark the previous commit
       if: steps.previous.outputs.sha != ''
       run:
-        uv run pytest benchmark/ -v
+        uv run --with "pyzx==0.10.7" pytest benchmark/
           --benchmark-json="$RUNNER_TEMP/previous.json"
     - name: Checkout the head commit
       if: steps.previous.outputs.sha != ''
@@ -106,7 +106,7 @@ jobs:
     - name: Benchmark the head commit
       run: |
         mkdir -p benchmark-results
-        uv run pytest benchmark/ -v \
+        uv run --with "pyzx==0.10.7" pytest benchmark/ \
           --benchmark-json=benchmark-results/bench.json
     - name: Render the report for the head commit
       env:

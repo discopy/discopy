@@ -1,0 +1,2 @@
+`discopy.peirce.gamma.Should`, obligation per agent with the laws of KD, its dual `May`, a `Request` of one agent to another, a question `Ask` as the pair of its answers, trust as a relation on agents that turns a trusted request or telling into an obligation, and `EventModel`, which reads a `Tell` as an event rather than the guards' answer
+([next#1137](https://github.com/rel-int/discopy-next/pull/1137)).

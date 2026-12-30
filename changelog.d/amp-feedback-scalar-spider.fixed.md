@@ -1,0 +1,1 @@
+A hypergraph of a traced category below symmetric, e.g. `Hypergraph[feedback.Diagram]`, refuses a scalar spider by saying its traces are boxes rather than that it has no trace, and a test pins the refusal, which closes the round trip left open on [next#874](https://github.com/rel-int/discopy-next/pull/874), [next#1019](https://github.com/rel-int/discopy-next/pull/1019).

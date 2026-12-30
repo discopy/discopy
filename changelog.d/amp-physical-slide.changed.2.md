@@ -1,0 +1,2 @@
+`Drawing.then` aligns the wires of two drawings by stretching what lies between two wires, through `Drawing.make_space`'s new `start`, rather than leaving it behind, so that the composite is a smooth function of the drawings: a box passing the end of a wire no longer jumps across the gap, e.g. in the interchangers of `drawing.spiral`, and a box between two wires is now drawn in proportion between them
+([next#1129](https://github.com/rel-int/discopy-next/pull/1129)).

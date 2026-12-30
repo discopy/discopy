@@ -1,0 +1,2 @@
+`peirce.temporal.Least` and `Greatest` bind a `Line`, a wire that starts at the border of the loop and ends at each `Occurrence` of it, rather than a named variable: a loop is built from a function of its variable, `Least(lambda Z: q | (p & Next(Z)))`, keeps no name, and is guarded and positive along its line. The property matrix checks the diagonal identity of Bloom and Ésik, and the line is drawn in the colour of its loop, from the border of a rounded bubble
+([next#1160](https://github.com/rel-int/discopy-next/pull/1160)).

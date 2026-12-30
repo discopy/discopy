@@ -1,0 +1,1 @@
+`discolean/DisCoLean/Rewriting`, a Lean model of the planar double-pushout rewriting of `CMap`, with the proof that it is sound: putting the pattern back into a match gives the host's map, and putting the right side of a rule gives the host's map with the image replaced.

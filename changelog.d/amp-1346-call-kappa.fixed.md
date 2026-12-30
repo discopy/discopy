@@ -1,0 +1,1 @@
+A `peirce.beta` kappa applied to a Python function, e.g. `(a >> a)(lambda x: c)(lambda y: d)`, binds its variable in the sort it takes, so its string reads back ([next#1351](https://github.com/rel-int/discopy-next/pull/1351)).

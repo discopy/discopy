@@ -151,8 +151,8 @@ z
 " clip-path="url(#p8efe6fe05a)" style="fill: #ffffff; stroke: #000000; stroke-linejoin: miter"/>
    </g>
    <g id="text_1">
-    <!-- sqrt(2) -->
-    <g transform="translate(21.372656 38.759375) scale(0.1 -0.1)">
+    <!-- $\text{sqrt(2)}$ -->
+    <g transform="translate(21.35 38.75) scale(0.1 -0.1)">
      <defs>
       <path id="DejaVuSans-73" d="M 2834 3397 
 L 2834 2853 
@@ -300,13 +300,13 @@ Q 928 4138 513 4856
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#DejaVuSans-73"/>
-     <use xlink:href="#DejaVuSans-71" transform="translate(52.099609 0)"/>
-     <use xlink:href="#DejaVuSans-72" transform="translate(115.576172 0)"/>
-     <use xlink:href="#DejaVuSans-74" transform="translate(156.689453 0)"/>
-     <use xlink:href="#DejaVuSans-28" transform="translate(195.898438 0)"/>
-     <use xlink:href="#DejaVuSans-32" transform="translate(234.912109 0)"/>
-     <use xlink:href="#DejaVuSans-29" transform="translate(298.535156 0)"/>
+     <use xlink:href="#DejaVuSans-73" transform="translate(0 0.125)"/>
+     <use xlink:href="#DejaVuSans-71" transform="translate(52.099609 0.125)"/>
+     <use xlink:href="#DejaVuSans-72" transform="translate(115.576172 0.125)"/>
+     <use xlink:href="#DejaVuSans-74" transform="translate(156.689453 0.125)"/>
+     <use xlink:href="#DejaVuSans-28" transform="translate(195.898438 0.125)"/>
+     <use xlink:href="#DejaVuSans-32" transform="translate(234.912109 0.125)"/>
+     <use xlink:href="#DejaVuSans-29" transform="translate(298.535156 0.125)"/>
     </g>
    </g>
    <g id="text_2">
@@ -345,26 +345,26 @@ z
     </g>
    </g>
    <g id="text_4">
-    <!-- H -->
-    <g transform="translate(32.239844 182.759375) scale(0.1 -0.1)">
+    <!-- $H$ -->
+    <g transform="translate(32.2 182.759375) scale(0.1 -0.1)">
      <defs>
-      <path id="DejaVuSans-48" d="M 628 4666 
-L 1259 4666 
-L 1259 2753 
-L 3553 2753 
-L 3553 4666 
-L 4184 4666 
-L 4184 0 
-L 3553 0 
-L 3553 2222 
-L 1259 2222 
-L 1259 0 
-L 628 0 
-L 628 4666 
+      <path id="DejaVuSans-Oblique-48" d="M 1081 4666 
+L 1716 4666 
+L 1344 2753 
+L 3634 2753 
+L 4006 4666 
+L 4641 4666 
+L 3731 0 
+L 3097 0 
+L 3531 2222 
+L 1241 2222 
+L 806 0 
+L 172 0 
+L 1081 4666 
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#DejaVuSans-48"/>
+     <use xlink:href="#DejaVuSans-Oblique-48" transform="translate(0 0.09375)"/>
     </g>
    </g>
    <g id="text_5">

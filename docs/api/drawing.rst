@@ -7,5 +7,12 @@ drawing
     :template: module.rst
     :toctree: ../_api
 
-    drawing
+    string
     backend
+    typst_ast
+    widget
+    nicer
+    monoidal
+    optimiser
+    polygon
+    rigid

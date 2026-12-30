@@ -32,9 +32,9 @@ f >> g @ h
 
 ```python {.marimo}
 from discopy import monoidal, python
-from discopy.cat import factory
+from discopy.cat import category
 
-@factory  # Ensure that composition of circuits remains a circuit.
+@category  # Ensure that composition of circuits remains a circuit.
 class Circuit(monoidal.Diagram):
     ob = monoidal.Nat
 
@@ -85,15 +85,14 @@ Equation(spiral(8), spiral(8).dagger())
 ## The golden ratio as the trace of a string diagram
 
 ```python {.marimo}
-from discopy import traced
-x_2 = traced.Ty('x')
-add, div, one = (traced.Box('+', x_2 @ x_2, x_2), traced.Box('/', x_2 @ x_2, x_2), traced.Box('1', traced.Ty(), x_2))
-copy = traced.Box('', x_2, x_2 @ x_2, draw_as_spider=True, color='black')
-phi = ((one >> copy) @ x_2 >> x_2 @ div >> add >> copy).trace()
-F = traced.Functor(ob_map={x_2: float}, ar_map={div: lambda x, y=1.0: x / y, add: lambda x, y: x + y, copy: lambda x: (x, x), one: lambda: 1.0}, cod=python.Function)
-with python.Function.no_type_checking:
-    assert F(phi)() == 0.5 * (1 + 5 ** 0.5)
-# The default y=1 is the initial value for the fixed point.
+from discopy import feedback
+x_2 = feedback.monoidal.Ty('x')
+add, root, one = (feedback.monoidal.Box('+', x_2 @ x_2, x_2), feedback.monoidal.Box('√', x_2, x_2), feedback.monoidal.Box('1', feedback.monoidal.Ty(), x_2))
+copy = feedback.monoidal.Box('', x_2, x_2 @ x_2, draw_as_spider=True, color='black')
+phi = (one @ x_2 >> add >> root >> copy).trace()
+F = feedback.monoidal.Functor(ob_map={x_2: float}, ar_map={add: lambda x, y: x + y, root: lambda x: x ** 0.5, copy: lambda x: (x, x), one: lambda: 1.0}, cod=python.Function)
+# The feedback loop starts from float(), i.e. zero, and stops at the fixed point.
+assert F(phi)() == 0.5 * (1 + 5 ** 0.5)
 phi
 ```
 
@@ -101,31 +100,20 @@ phi
 
 ```python {.marimo}
 from discopy import ribbon
+from discopy.drawing import side_by_side
 x_3 = ribbon.Ty('x')
 cup, cap, braid = (ribbon.Cup(x_3.r, x_3), ribbon.Cap(x_3.r, x_3), ribbon.Braid(x_3, x_3))
 link = cap >> x_3.r @ cap @ x_3 >> braid.r @ braid >> x_3.r @ cup @ x_3 >> cup
 
-@factory
+@category
 class Kauffman(ribbon.Diagram):
     ob = ribbon.Nat
 
-class Cup(ribbon.Cup, Kauffman):
-    pass
-
-class Cap(ribbon.Cap, Kauffman):
-    pass
-
-class Sum(ribbon.Sum, Kauffman):
-    pass
-Kauffman.cup_factory = Cup
-Kauffman.cap_factory = Cap
-Kauffman.sum_factory = Sum
-
 class Variable(ribbon.Box, Kauffman):
     pass
-Kauffman.braid = lambda x, y: Variable('A', 0, 0) @ x @ y + (Cup(x, y) >> Variable('A', 0, 0).dagger() >> Cap(x, y))
+Kauffman.braid = lambda x, y: Variable('A', 0, 0) @ x @ y + (Kauffman.Cup(x, y) >> Variable('A', 0, 0).dagger() >> Kauffman.Cap(x, y))
 K = ribbon.Functor(ob_map=lambda _: 1, ar_map={}, cod=Kauffman)
-ribbon.Equation(link, K(link), symbol='$\\mapsto$')
+side_by_side(link, K(link), symbol='$\\mapsto$')
 ```
 
 ## Checking the equality of two diagrams
@@ -145,38 +133,38 @@ symmetric.Equation(diagram_left, diagram_right)
 ## Defining a diagram from a Python function
 
 ```python {.marimo}
-from discopy import markov
+from discopy import copydiscard
 
-mx, my = markov.Ty('x'), markov.Ty('y')
-mf = markov.Box('f', mx @ mx, my)
+mx, my = copydiscard.Ty('x'), copydiscard.Ty('y')
+mf = copydiscard.Box('f', mx @ mx, my)
 
-@markov.Diagram.from_callable(mx @ mx, my)
-def markov_diagram(a, b):  # Take two wires as inputs
+@copydiscard.Diagram.from_callable(mx @ mx, my)
+def copydiscard_diagram(a, b):  # Take two wires as inputs
     _ = mf(b, a)     # Swap, apply f and discard the result.
     return mf(a, b)  # Apply f again and return the result.
 
-assert markov_diagram == (markov.Copy(mx) @ markov.Copy(mx)\
-    >> mx @ (markov.Swap(mx, mx) >> mf >> markov.Discard(my)) @ mx >> mf).foliation()
+assert copydiscard_diagram == (copydiscard.Copy(mx) @ copydiscard.Copy(mx)\
+    >> mx @ (copydiscard.Swap(mx, mx) >> mf >> copydiscard.Discard(my)) @ mx >> mf).foliation()
 
-markov_diagram
+copydiscard_diagram
 ```
 
 ## The hypergraph representation of a diagram
 
 ```python {.marimo}
-from discopy import frobenius
+from discopy import hypergraph
 
-fx, fy = frobenius.Ty('x'), frobenius.Ty('y')
-ff, fg = frobenius.Box('f', fx, fy), frobenius.Box('g', fy @ fy, fx)
+fx, fy = hypergraph.Ty('x'), hypergraph.Ty('y')
+ff, fg = hypergraph.Box('f', fx, fy), hypergraph.Box('g', fy @ fy, fx)
 
-diagram_lhs = frobenius.Swap(fy, fx) >> fx @ frobenius.Cap(fx, fx) @ fy >> frobenius.Spider(2, 2, fx) @ ff @ fy >> fx @ fx @ fg\
-    >> fx @ frobenius.Cup(fx, fx) @ frobenius.Spider(0, 0, fx)
+diagram_lhs = hypergraph.Swap(fy, fx) >> fx @ hypergraph.Cap(fx, fx) @ fy >> hypergraph.Spider(2, 2, fx) @ ff @ fy >> fx @ fx @ fg\
+    >> fx @ hypergraph.Cup(fx, fx) @ hypergraph.Spider(0, 0, fx)
 
-diagram_rhs = frobenius.Cap(fy, fy) @ fy @ fx >> fy @ fg @ fx >> fy @ frobenius.Spider(2, 2, fx) @ frobenius.Cap(fx, fx)\
-    >> fy @ ff @ fx @ frobenius.Cup(fx, fx) >> frobenius.Cup(fy, fy) @ fx
+diagram_rhs = hypergraph.Cap(fy, fy) @ fy @ fx >> fy @ fg @ fx >> fy @ hypergraph.Spider(2, 2, fx) @ hypergraph.Cap(fx, fx)\
+    >> fy @ ff @ fx @ hypergraph.Cup(fx, fx) >> hypergraph.Cup(fy, fy) @ fx
 
 fa, fb, fc, fd = "abcd"
-hypergraph = frobenius.Hypergraph(
+graph = hypergraph.Hypergraph(
     dom=fy @ fx, cod=fx, boxes=(ff, fg),
     wires=((fc, fa),           # input wires of the hypergraph
            (((fa, ), (fb, )),    # input and output wires of f
@@ -184,9 +172,9 @@ hypergraph = frobenius.Hypergraph(
            (fa, )),           # output wire of the hypergraph
     spider_types={fa: fx, fb: fy, fc: fy, fd: fx})  # note the extra x
 
-assert diagram_lhs.to_hypergraph() == hypergraph == diagram_rhs.to_hypergraph()
+assert diagram_lhs.to_hypergraph() == graph == diagram_rhs.to_hypergraph()
 
-frobenius.Equation(diagram_lhs, diagram_rhs)
+hypergraph.Equation(diagram_lhs, diagram_rhs)
 ```
 
 ## First-order logic with diagrams
@@ -198,25 +186,32 @@ from discopy.tensor import Dim, Tensor
 
 Tensor[bool].bubble = lambda self, **_: self.map(lambda x: not x)
 
-@factory
-class Formula(frobenius.Diagram):
-    ob = frobenius.Nat
+@category
+class Formula(hypergraph.Diagram):
+    ob = hypergraph.Nat
 
     def eval(self, size, model):
-        return frobenius.Functor(
+        return hypergraph.Functor(
             ob_map=lambda _: Dim(size), ar_map=lambda f: model[f],
             cod=Tensor[bool])(self)
 
-class Cut(frobenius.Bubble, Formula): pass
-class Ligature(frobenius.Spider, Formula): pass
-class Predicate(frobenius.Box, Formula): pass
+class Cut(hypergraph.Box, Formula):
+    serialised_attrs = ("*args", )
+
+    def __init__(self, arg, dom=None, cod=None, **params):
+        hypergraph.Box.__init__(
+            self, "", arg.dom if dom is None else dom,
+            arg.cod if cod is None else cod, args=(arg, ), **params)
+
+class Ligature(hypergraph.Spider, Formula): pass
+class Predicate(hypergraph.Box, Formula): pass
 
 P = Predicate("P", 0, 2)  # A binary predicate, i.e. a relation.
 G, M = [Predicate(unary, 0, 1) for unary in ("G", "M")]
 lp, lg, lm = [[0, 1], [0, 0]], [0, 1], [1, 0]
 size, model = 2, {G: lg, M: lm, P: lp}
 
-formula = G >> Ligature(1, 2, frobenius.Nat(1))\
+formula = G >> Ligature(1, 2, hypergraph.Nat(1))\
     >> Cut(Cut(Formula.id(1)) >> G.dagger())\
     @ (M @ 1 >> P.dagger())
 

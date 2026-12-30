@@ -1,0 +1,1 @@
+`to_lean` exports objects, arrows, functors, laws and rewrites between diagrams as Lean terms. The compiler for `C` targets `Lean[C]`. Without a context it returns a whole file, which Lean checks in the doctest suite. With a context it declares only missing generators ([next#1154](https://github.com/rel-int/discopy-next/pull/1154)).

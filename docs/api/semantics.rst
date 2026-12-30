@@ -1,16 +1,37 @@
 semantics
 =========
 
-DisCoPy's computational core: categories of functions, matrices and tensors.
+DisCoPy's computational core: concrete categories (functions, matrices,
+tensors, constraint satisfaction problems, logic and Montague semantics, rigs of scalars, finite groups, representations of Hopf algebras)
+and constructions on categories (opposites, Kleisli categories of monads,
+change of base along a monad, streams, parametric maps, lenses,
+the Karoubi envelope,
+the Grothendieck construction,
+the Int-construction and its delayed analogue).
+
+.. currentmodule:: discopy
 
 .. autosummary::
     :template: module.rst
     :toctree: ../_api
 
-    discopy.python
-    discopy.matrix
-    discopy.tensor
-    discopy.hopf
-    discopy.stream
-    discopy.para
-    discopy.interaction
+    python
+    group
+    rig
+    kleisli
+    monad
+    enriched
+    matrix
+    tensor
+    csp
+    montague
+    hopf
+    stream
+    op
+    para
+    karoubi
+    lens
+    kraus
+    grothendieck
+    interaction
+    semicompact

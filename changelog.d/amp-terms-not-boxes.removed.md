@@ -1,0 +1,2 @@
+Below `closed`, a kappa is the outermost abstraction of a term or the head of a `let`. An ordinary application refuses a kappa as its function or argument. A kappa refuses another kappa as its body. A kappa of no variable over a body with a stack is refused. `Kappa.front` is gone, since its variables always join the stack at its front
+([next#837](https://github.com/rel-int/discopy-next/pull/837)).

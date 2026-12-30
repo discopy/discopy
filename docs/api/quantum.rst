@@ -11,6 +11,8 @@ quantum
     circuit
     gates
     ansatze
+    reservoir
+    contextuality
     zx
     tk
     pennylane

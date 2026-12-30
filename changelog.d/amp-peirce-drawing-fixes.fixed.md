@@ -1,0 +1,2 @@
+`peirce.beta.Diagram.simplify` reaches into every bubble, modalities included, and a line of identity that branches into a bubble crosses it once; TikZ draws wires on the curves that regions are filled with, so a nested region has one outline and a modality's top and bottom are straight; the corner chopped off a box takes the colour of the region around it; and every box of a beta diagram is chopped, so its converse is its mirror image
+([next#1148](https://github.com/rel-int/discopy-next/pull/1148)).

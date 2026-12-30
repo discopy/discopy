@@ -1,0 +1,1 @@
+`op.Op`, the opposite as a functor on categories: `op.Functor` and `op.Transformation` are its action on a functor, covariant, and on a transformation, contravariant, and a `cat.Functor` into `cat.Functor` composes with it into its fibrewise opposite.

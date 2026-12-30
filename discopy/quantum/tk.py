@@ -34,8 +34,8 @@ from discopy.quantum.circuit import (
     Functor, Id, Permutation, bit, qubit, Circuit as Diagram)
 from discopy.quantum.gates import (
     ClassicalGate, Controlled, QuantumGate, Bits, Bra, Digits, Ket,
-    Scalar, MixedScalar, GATES, X, Rx, Ry, Rz, CRx,
-    CRz, format_number, Discard, Measure)
+    Scalar, MixedScalar, GATES, X, Ry, Rotation,
+    format_number, Discard, Measure)
 from discopy.utils import assert_isinstance
 
 OPTYPE_MAP = {"H": OpType.H,
@@ -47,10 +47,15 @@ OPTYPE_MAP = {"H": OpType.H,
               "Rx": OpType.Rx,
               "Ry": OpType.Ry,
               "Rz": OpType.Rz,
+              "U1": OpType.U1,
               "CX": OpType.CX,
+              "CY": OpType.CY,
               "CZ": OpType.CZ,
+              "CCX": OpType.CCX,
               "CRx": OpType.CRx,
+              "CRy": OpType.CRy,
               "CRz": OpType.CRz,
+              "CU1": OpType.CU1,
               "SWAP": OpType.SWAP,
               }
 
@@ -91,7 +96,7 @@ class Circuit(tk.Circuit):
                   for x in [self.scalar] if x != 1]
         post_process = [f"post_process({repr(d)})"
                         for d in [self.post_processing] if d]
-        return '.'.join(init + gates + post_select + scalar + post_process)
+        return ".".join(init + gates + post_select + scalar + post_process)
 
     def __getstate__(self):
         state = super().__getstate__()
@@ -99,7 +104,7 @@ class Circuit(tk.Circuit):
         return state
 
     def __setstate__(self, state):
-        for attr in ['scalar', 'post_selection', 'post_processing']:
+        for attr in ["scalar", "post_selection", "post_processing"]:
             setattr(self, attr, state[0].pop(attr))
         super().__setstate__(state)
 
@@ -149,10 +154,10 @@ class Circuit(tk.Circuit):
         n_shots = params.get("n_shots", 2**10)
         scale = params.get("scale", True)
         post_select = params.get("post_select", True)
-        compilation = params.get("compilation", None)
+        compilation = params.get("compilation")
         normalize = params.get("normalize", True)
         measure_all = params.get("measure_all", False)
-        seed = params.get("seed", None)
+        seed = params.get("seed")
         if measure_all:
             for circuit in (self, ) + others:
                 circuit.measure_all()
@@ -184,12 +189,16 @@ class Circuit(tk.Circuit):
 
 def to_tk(circuit):
     """
-    Takes a :class:`discopy.quantum.Circuit`, returns a :class:`Circuit`.
+    Takes a :class:`quantum.Circuit <discopy.quantum.Circuit>`, returns a
+    :class:`Circuit`.
     """
     # bits and qubits are lists of register indices, at layer i we want
     # len(bits) == circuit[:i].cod.count(bit) and same for qubits
     tk_circ, bits, qubits = Circuit(), [], []
-    circuit = circuit.init_and_discard()
+    circuit = circuit.to_gates().init_and_discard()
+    if any(x.time_step for box in circuit.boxes
+           for x in (box.dom @ box.cod).inside):
+        raise NotImplementedError
 
     def remove_ket1(box):
         if not isinstance(box, Ket):
@@ -202,8 +211,8 @@ def to_tk(circuit):
         start = tk_circ.n_qubits if not qubits else 0\
             if not offset else qubits[offset - 1] + 1
         for i in range(start, tk_circ.n_qubits):
-            old = Qubit('q', i)
-            new = Qubit('q', i + len(box.cod))
+            old = Qubit("q", i)
+            new = Qubit("q", i + len(box.cod))
             renaming.update({old: new})
         tk_circ.rename_units(renaming)
         tk_circ.add_blank_wires(len(box.cod))
@@ -211,81 +220,106 @@ def to_tk(circuit):
             + [i + len(box.cod) for i in qubits[offset:]]
 
     def prepare_bits(bits, box, offset):
-        renaming = dict()
-        start = tk_circ.n_bits if not bits else 0\
-            if not offset else bits[offset - 1] + 1
-        for i in range(start, tk_circ.n_bits):
-            old = Bit(i)
-            new = Bit(i + len(box.cod))
-            renaming.update({old: new})
-        tk_circ.rename_units(renaming)
-        for i in range(start, start + len(box.cod)):
-            tk_circ.add_bit(Bit(i), offset=offset + i - start)
+        if tk_circ.post_processing or offset == len(bits):
+            start = tk_circ.n_bits
+            for i in range(len(box.cod)):
+                tk_circ.add_bit(Bit(start + i), offset=offset + i)
+        else:
+            start = bits[offset]
+            tk_circ.rename_units({
+                Bit(i): Bit(i + len(box.cod))
+                for i in range(start, tk_circ.n_bits)})
+            tk_circ.post_processing @= Id(box.cod)
+            for i in range(start, start + len(box.cod)):
+                tk_circ.add_bit(Bit(i))
         return bits[:offset] + list(range(start, start + len(box.cod)))\
-            + [i + len(box.cod) for i in bits[offset:]]
+            + [i + len(box.cod) if i >= start else i for i in bits[offset:]]
+
+    def discard_bits(bits, offset, n_bits):
+        right = Id(tk_circ.post_processing.cod[offset + n_bits:])
+        tk_circ.post_process(
+            Id(bit ** offset) @ Discard(bit ** n_bits) @ right)
+        return bits[:offset] + bits[offset + n_bits:]
 
     def measure_qubits(qubits, bits, box, bit_offset, qubit_offset):
+        if isinstance(box, Measure) and box.override_bits\
+                and tk_circ.post_processing:
+            bits = discard_bits(bits, bit_offset, box.n_qubits)
+            box = Measure(box.n_qubits, box.destructive)
         if isinstance(box, Measure) and box.override_bits:
-            for j, _ in enumerate(box.dom[:len(box.dom) // 2]):
+            for j in range(box.n_qubits):
                 i_bit = bits[bit_offset + j]
                 i_qubit = qubits[qubit_offset + j]
                 tk_circ.Measure(i_qubit, i_bit)
-            return bits, qubits
-        for j, _ in enumerate(box.dom):
-            i_bit, i_qubit = len(tk_circ.bits), qubits[qubit_offset + j]
-            offset = len(bits) if isinstance(box, Measure) else None
-            tk_circ.add_bit(Bit(i_bit), offset=offset)
-            tk_circ.Measure(i_qubit, i_bit)
-            if isinstance(box, Bra):
-                tk_circ.post_select({i_bit: box.bitstring[j]})
-            if isinstance(box, Measure):
-                bits = bits[:bit_offset + j] + [i_bit] + bits[bit_offset + j:]
+        else:
+            for j, _ in enumerate(box.dom):
+                i_bit, i_qubit = len(tk_circ.bits), qubits[qubit_offset + j]
+                offset = bit_offset + j if isinstance(box, Measure) else None
+                tk_circ.add_bit(Bit(i_bit), offset=offset)
+                tk_circ.Measure(i_qubit, i_bit)
+                if isinstance(box, Bra):
+                    tk_circ.post_select({i_bit: box.bitstring[j]})
+                if isinstance(box, Measure):
+                    bits = (bits[:bit_offset + j] + [i_bit]
+                            + bits[bit_offset + j:])
         if isinstance(box, Bra)\
                 or isinstance(box, Measure) and box.destructive:
-            qubits = qubits[:qubit_offset]\
-                + qubits[qubit_offset + len(box.dom):]
+            n_qubits = box.dom.count(qubit)
+            qubits = qubits[:qubit_offset] + qubits[qubit_offset + n_qubits:]
         return bits, qubits
 
     def swap(i, j, unit_factory=Qubit):
-        old, tmp, new =\
-            unit_factory(i), unit_factory('tmp', 0), unit_factory(j)
-        tk_circ.rename_units({old: tmp})
-        tk_circ.rename_units({new: old})
-        tk_circ.rename_units({tmp: new})
+        old, new = unit_factory(i), unit_factory(j)
+        tk_circ.rename_units({old: new, new: old})
+
+    def permute(box, left, typ):
+        positions = [i for i, x in enumerate(box.dom) if x == typ]
+        perm = [positions.index(i) for i in box.perm if box.dom[i] == typ]
+        offset = left.count(typ)
+        if perm == sorted(perm):
+            return
+        if typ == bit and tk_circ.post_processing:
+            right = Id(tk_circ.post_processing.cod[offset + len(perm):])
+            tk_circ.post_process(
+                Id(bit ** offset)
+                @ Diagram.permutation(perm, bit ** len(perm)) @ right)
+            return
+        units, unit_factory = (qubits, Qubit) if typ == qubit else (bits, Bit)
+        current, position = list(range(len(perm))), list(range(len(perm)))
+        for i, source in enumerate(perm):
+            j = position[source]
+            if i != j:
+                swap(units[offset + i], units[offset + j],
+                     unit_factory=unit_factory)
+                current[i], current[j] = current[j], current[i]
+                position[current[j]], position[source] = j, i
 
     def add_gate(qubits, box, offset):
-        i_qubits = [qubits[offset + j] for j in range(len(box.dom))]
-
-        if isinstance(box, (Rx, Ry, Rz)):
-            op = Op.create(OPTYPE_MAP[box.name[:2]], 2 * box.phase)
-        elif isinstance(box, Controlled):
-            i_qubits = []
-            idx = offset if box.distance > 0 else offset - box.distance
-            curr_box = box
-            while isinstance(curr_box, Controlled):
-                i_qubits.append(qubits[idx])
-                idx += curr_box.distance
-                curr_box = curr_box.controlled
-            i_qubits.append(qubits[idx])
-
-            name = box.name.split('(')[0]
-            if box.name in ('CX', 'CZ', 'CCX'):
-                op = Op.create(OPTYPE_MAP[name])
-            elif name in ('CRx', 'CRz'):
-                op = Op.create(OPTYPE_MAP[name], 2 * box.phase)
-        elif box.name in OPTYPE_MAP:
-            op = Op.create(OPTYPE_MAP[box.name])
-        else:
+        controls = []
+        while isinstance(box, Controlled):
+            width, distance = len(box.controlled.dom), box.distance
+            controls.append(qubits[
+                offset if distance > 0 else offset + width - distance - 1])
+            offset, box = offset + max(distance, 0), box.controlled
+        name = len(controls) * "C"\
+            + (type(box).__name__ if isinstance(box, Rotation) else box.name)
+        if name not in OPTYPE_MAP:
             raise NotImplementedError
-
+        params = [2 * box.phase] if isinstance(box, Rotation) else []
+        op = Op.create(OPTYPE_MAP[name], params)
         if box.is_dagger:
             op = op.dagger
-
-        tk_circ.add_gate(op, i_qubits)
+        tk_circ.add_gate(op, controls + [
+            qubits[offset + j] for j in range(len(box.dom))])
+        if box.z and box.name == "Y" and controls:
+            tk_circ.Z(*controls)
+        elif box.z and box.name == "Y":
+            tk_circ.add_phase(1)
 
     circuit = Functor(ob_map=lambda x: x, ar_map=remove_ket1)(circuit)
     for layer in circuit.inside:
-        left, box, _ = layer.boxes_and_types
+        (box, offset), = layer.boxes_and_offsets
+        left = layer.dom[:offset]
         if isinstance(box, Ket):
             qubits = prepare_qubits(qubits, box, left.count(qubit))
         elif isinstance(box, Digits) and box._dim == 2 and not box.is_dagger:
@@ -296,33 +330,13 @@ def to_tk(circuit):
             bits, qubits = measure_qubits(
                 qubits, bits, box, left.count(bit), left.count(qubit))
         elif isinstance(box, Discard):
-            bits = bits[:left.count(bit)]\
-                + bits[left.count(bit) + box.dom.count(bit):]
+            if box.dom.count(bit):
+                bits = discard_bits(bits, left.count(bit), box.dom.count(bit))
             qubits = qubits[:left.count(qubit)]\
                 + qubits[left.count(qubit) + box.dom.count(qubit):]
         elif isinstance(box, Permutation):
-            if all(typ == qubit for typ in box.dom):
-                units, offset, unit_factory = qubits, left.count(qubit), Qubit
-            elif all(typ == bit for typ in box.dom):
-                offset = left.count(bit)
-                if tk_circ.post_processing:
-                    right = Id(tk_circ.post_processing.cod[
-                        offset + len(box.dom):])
-                    tk_circ.post_process(
-                        Id(bit ** offset) @ box @ right)
-                    continue
-                units, unit_factory = bits, Bit
-            else:  # pragma: no cover
-                continue  # bits and qubits live in different registers.
-            current = list(range(len(box.dom)))
-            position = list(range(len(box.dom)))
-            for i, source in enumerate(box.perm):
-                j = position[source]
-                if i != j:
-                    swap(units[offset + i], units[offset + j],
-                         unit_factory=unit_factory)
-                    current[i], current[j] = current[j], current[i]
-                    position[current[j]], position[source] = j, i
+            permute(box, left, qubit)
+            permute(box, left, bit)
         elif isinstance(box, Scalar):
             tk_circ.scale(
                 box.array if box.is_mixed else abs(box.array) ** 2)
@@ -351,41 +365,38 @@ def from_tk(tk_circuit):
 
     def box_from_tk(tk_gate):
         name = tk_gate.op.type.name
-        if name == 'Rx':
-            return Rx(tk_gate.op.params[0] / 2)
-        if name == 'Ry':
-            return Ry(tk_gate.op.params[0] / 2)
-        if name == 'Rz':
-            return Rz(tk_gate.op.params[0] / 2)
-        if name == 'CRx':
-            return CRx(tk_gate.op.params[0] / 2)
-        if name == 'CRz':
-            return CRz(tk_gate.op.params[0] / 2)
+        phases = [param / 2 for param in tk_gate.op.params]
+        if name == "CRy":
+            return Controlled(Ry(*phases))
+        if name in GATES and phases:
+            return GATES[name](*phases)
         if name in GATES:
             return GATES[name]
-        if name.removesuffix('dg') in GATES:
-            return GATES[name.removesuffix('dg')].dagger()
+        if name.removesuffix("dg") in GATES:
+            gate = GATES[name.removesuffix("dg")]
+            return gate.dagger()  # ty: ignore[missing-argument]
         raise NotImplementedError
 
     def make_units_adjacent(tk_gate):
+        indices = list(range(n_qubits))
         offset = tk_gate.qubits[0].index[0]
         swaps = Id(qubit ** n_qubits @ bit ** n_bits)
         for i, tk_qubit in enumerate(tk_gate.qubits[1:]):
-            source, target = tk_qubit.index[0], offset + i + 1
+            source = indices.index(tk_qubit.index[0])
+            target = offset + i + 1
             if source < target:
                 left, right = swaps.cod[:source], swaps.cod[target:]
                 swap = Diagram.swap(
                     swaps.cod[source:source + 1], swaps.cod[source + 1:target])
-                if source <= offset:
-                    offset -= 1
+                offset, target = offset - 1, target - 1
             elif source > target:
                 left, right = swaps.cod[:target], swaps.cod[source + 1:]
                 swap = Diagram.swap(
-                    swaps.cod[target: target + 1],
-                    swaps.cod[target + 1: source + 1])
+                    swaps.cod[target:source], swaps.cod[source:source + 1])
             else:  # pragma: no cover
                 continue  # units are adjacent already
             swaps = swaps >> Id(left) @ swap @ Id(right)
+            indices.insert(target, indices.pop(source))
         return offset, swaps
     circuit = Id().tensor(*(n_qubits * [Ket(0)] + n_bits * [Bits(0)]))
     bras = {}
@@ -396,6 +407,7 @@ def from_tk(tk_circuit):
             if bit_index in tk_circuit.post_selection:
                 bras[offset] = tk_circuit.post_selection[bit_index]
                 continue  # post selection happens at the end
+            bit_index -= sum(i < bit_index for i in tk_circuit.post_selection)
             box = Measure(destructive=False, override_bits=True)
             swaps = Id(circuit.cod[:offset + 1])
             swaps = swaps @ Diagram.swap(

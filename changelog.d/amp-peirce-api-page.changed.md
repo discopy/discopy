@@ -1,0 +1,1 @@
+`discopy.peirce` has its own page of the Reference API, moved out of semantics. Its doctests draw a formula as an existential graph and read it back at the propositional, first-order and higher-order levels ([next#968](https://github.com/rel-int/discopy-next/pull/968)).

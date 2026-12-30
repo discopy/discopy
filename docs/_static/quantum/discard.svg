@@ -197,8 +197,8 @@ z
     </g>
    </g>
    <g id="dark-fill-23">
-    <!-- = -->
-    <g transform="translate(174.972187 75.31125) scale(0.12 -0.12)">
+    <!-- $=$ -->
+    <g transform="translate(172.62 75.31125) scale(0.12 -0.12)">
      <defs>
       <path id="DejaVuSans-3d" d="M 678 2906 
 L 4684 2906 
@@ -214,7 +214,7 @@ L 678 1631
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#DejaVuSans-3d"/>
+     <use xlink:href="#DejaVuSans-3d" transform="translate(19.482422 0.59375)"/>
     </g>
    </g>
   </g>

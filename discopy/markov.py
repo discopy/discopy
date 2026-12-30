@@ -1,8 +1,17 @@
 # -*- coding: utf-8 -*-
 
 """
-The free Markov category, i.e. a semicartesian category with a supply of
-commutative comonoid, see :cite:t:`FritzLiang23`.
+The free `Markov category <https://ncatlab.org/nlab/show/Markov+category>`_,
+i.e. a copy-discard category where discarding is natural, see
+:cite:t:`FritzLiang23`: discarding the output of a box is discarding its input,
+``f >> Discard(f.cod) == Discard(f.dom)``.
+
+Every class of this module subclasses that of
+:mod:`~discopy.copydiscard`, so a Markov diagram is a copy-discard diagram
+with the same layers, those of :class:`copydiscard.Layer
+<discopy.copydiscard.Layer>`: ``==`` is still equality on the nose, while
+:class:`Equation` compares diagrams in the free Markov category, i.e. by the
+hypergraphs of their :meth:`Diagram.remove_discarded`.
 
 Summary
 -------
@@ -12,320 +21,190 @@ Summary
     :nosignatures:
     :toctree:
 
+    Ty
+    Nat
     Diagram
     Box
+    Cofunction
     Swap
     Permutation
     Copy
+    Discard
+    Sum
     Functor
-
-
-Axioms
-------
-
->>> x = Ty('x')
-
->>> copy, merge = Copy(x), Merge(x)
->>> unit, delete = Merge(x, n=0), Copy(x, n=0)
-
-Commutative monoid
-==================
-
->>> unitality = Equation(unit @ x >> merge, Id(x), x @ unit >> merge)
->>> associativity = Equation(merge @ x >> merge, x @ merge >> merge)
->>> commutativity = Equation(Swap(x, x) >> merge, merge)
->>> assert unitality and associativity and commutativity
->>> Equation(unitality, associativity, commutativity, symbol='').draw(
-...     doctest="docs/_static/frobenius/monoid.svg")
-
-.. image:: /_static/frobenius/monoid.svg
-    :align: center
-
-Cocommutative comonoid
-======================
-
->>> counitality = Equation(copy >> delete @ x, Id(x), copy >> x @ delete)
->>> coassociativity = Equation(copy >> copy @ x, copy >> x @ copy)
->>> cocommutativity = Equation(copy >> Swap(x, x), copy)
->>> assert counitality and coassociativity and cocommutativity
->>> Equation(counitality, coassociativity, cocommutativity, symbol='').draw(
-...     doctest="docs/_static/frobenius/comonoid.svg")
-
-.. image:: /_static/frobenius/comonoid.svg
-    :align: center
-
-Coherence
-=========
-
->>> assert Equation(Diagram.copy(x @ x, n=0), delete @ delete)
->>> assert Equation(Diagram.copy(x @ x),
-...     copy @ copy >> x @ Swap(x, x) @ x)
->>> assert Equation(Diagram.merge(x @ x, n=0), unit @ unit)
->>> assert Equation(Diagram.merge(x @ x),
-...     x @ Swap(x, x) @ x >> merge @ merge)
-
-Note
-----
-Equality of Markov diagrams is computed by translation to hypergraph.
-Both copy and merge boxes are translated to spiders, thus when they appear
-in the same diagram they automatically satisfy the :mod:`frobenius` axioms.
+    Equation
+    TermBase
+    Variable
+    Constant
+    Application
+    Kappa
+    Let
 """
 
 from __future__ import annotations
 
-from discopy import symmetric, monoidal, cmap, hypergraph
-from discopy.abc import MarkovCategory
-from discopy.cat import factory
-from discopy.monoidal import Ty  # noqa: F401  pylint: disable=unused-import
-from discopy.utils import assert_isatomic, factory_name
+from discopy import copydiscard, combinatorial, messages, monoidal
+from discopy import cospan
+from typing import Self
+
+from discopy.cat import category, kappa_calculus, termwise
+from discopy.copydiscard import (  # noqa: F401  pylint: disable=unused-import
+    Layer)
+from discopy.testable import (
+    Equation as AbstractEquation, Hom, Obj, Tensor, axiom)
+from discopy.utils import AxiomError, deprecated_alias, export
 
 
-Layer = symmetric.Layer
-
-
-@factory
-class Diagram(symmetric.Diagram, MarkovCategory):
+@category
+class Diagram(copydiscard.Diagram):
     """
-    A Markov diagram is a symmetric diagram with :class:`Copy` boxes.
+    A Markov diagram is a copy-discard diagram whose discards are natural,
+    compared up to :meth:`remove_discarded`.
 
     Parameters:
         inside(Layer) : The layers inside the diagram.
         dom (monoidal.Ty) : The domain of the diagram, i.e. its input.
         cod (monoidal.Ty) : The codomain of the diagram, i.e. its output.
 
-    Note
-    ----
-    We can create arbitrary Markov diagrams with the standard notation for
-    Python functions.
+    Example
+    -------
+    >>> x, y = map(Ty, "xy")
+    >>> f, g = Box("f", x, y), Box("g", y, x)
+    >>> assert Diagram.Equation(Copy(x) >> f @ x >> Discard(y) @ x, Id(x))
+    >>> assert not copydiscard.Equation(
+    ...     Copy(x) >> f @ x >> Discard(y) @ x, Id(x))
 
-    >>> x = Ty('x')
-    >>> f = Box('f', x, x)
+    Copying is not natural: a copy of a sample is not two samples.
 
-    >>> copy_then_apply = Diagram.from_callable(x, x @ x)(
-    ...     lambda x: (f(x), f(x)))
-
-    >>> @Diagram.from_callable(x, x @ x)
-    ... def apply_then_copy(x):
-    ...     y = f(x)
-    ...     return y, y
-
-    >>> Equation(copy_then_apply, apply_then_copy, symbol="$\\\\neq$").draw(
-    ...     doctest="docs/_static/markov/copy_and_apply.svg")
-
-    .. image:: /_static/markov/copy_and_apply.svg
+    >>> f = Box("f", x, x)
+    >>> assert not Equation(f >> Copy(x), Copy(x) >> f @ f)
     """
-    @classmethod
-    def spider_factory(cls, n_legs_in, n_legs_out, typ, phase=None):
-        if phase is not None or 1 not in (n_legs_in, n_legs_out):
-            raise ValueError
-        return cls.copy_factory(typ, n_legs_out) if n_legs_in == 1\
-            else cls.merge_factory(typ, n_legs_in)
-
-    @classmethod
-    def copy(cls, x: monoidal.Ty, n=2) -> Diagram:
+    def remove_discarded(self) -> Diagram:
         """
-        Make :code:`n` copies of a given type :code:`x`.
+        The normal form of a diagram under the naturality of discarding:
+        remove each box whose outputs are all discarded, i.e. read by no
+        other box nor by the codomain, along with their discards, and repeat
+        until no box is left to remove. A box with no output, e.g. an
+        effect, is removed with the discard of its input.
 
-        Parameters:
-            x : The type to copy.
-            n : The number of copies.
+        Removing a box never gives another box a reader, so the boxes
+        removed and the result do not depend on the order they are removed
+        in: two diagrams are equal in the free Markov category if and only
+        if their normal forms have isomorphic hypergraphs, see
+        :cite:t:`FritzLiang23` and :class:`Equation`.
+
+        Example
+        -------
+        >>> x, y = map(Ty, "xy")
+        >>> f, g = Box("f", x, y @ y), Box("g", y, x)
+        >>> diagram = f >> g @ Discard(y) >> Discard(x)
+        >>> print(diagram.remove_discarded())
+        Discard(x)
+        >>> diagram = f >> g @ Discard(y) >> Copy(x) >> x @ Discard(x)
+        >>> print(diagram.remove_discarded())
+        f >> Cofunction(y @ y, [0]) >> g
         """
-        from discopy import frobenius
-        return frobenius.Diagram.spiders.__func__(cls, 1, n, x)
+        graph = self.to_hypergraph()
+        while True:
+            read = set(graph.cod_wires).union(
+                *(spiders for spiders, _ in graph.box_wires))
+            kept = [i for i, (_, outputs) in enumerate(graph.box_wires)
+                    if read.intersection(outputs)]
+            if len(kept) == len(graph.boxes):
+                return graph.to_diagram()  # ty: ignore[invalid-return-type]
+            box_wires = tuple(graph.box_wires[i] for i in kept)
+            spiders = set(graph.dom_wires).union(graph.cod_wires, *(
+                inputs + outputs for inputs, outputs in box_wires))
+            graph = type(graph)(
+                graph.dom, graph.cod, tuple(graph.boxes[i] for i in kept),
+                (graph.dom_wires, box_wires, graph.cod_wires),
+                {spider: typ for spider, typ in enumerate(graph.spider_types)
+                 if spider in spiders})
 
-    @classmethod
-    def merge(cls, x: monoidal.Ty, n=2) -> Diagram:
+    @axiom
+    def discarding[A: Obj[monoidal.Ty], B: Obj[monoidal.Ty]](
+            cls, f: Hom[Self, A, B]) -> AbstractEquation:
+        """ Discarding the output is discarding the input. """
+        return cls.Equation(f >> cls.discard(f.cod), cls.discard(f.dom))
+
+    @axiom
+    def remove_discarded_idempotence[A: Obj[monoidal.Ty], B: Obj[monoidal.Ty]](
+            cls, f: Hom[Self, A, B]
+    ) -> AbstractEquation[Hom[Self, A, B]]:
+        """ The normal form of a normal form is itself, up to hypergraph. """
+        normal_form = f.remove_discarded()
+        return copydiscard.Equation(
+            normal_form.remove_discarded(), normal_form)
+
+    @axiom
+    def remove_discarded_congruence[
+            A: Obj[monoidal.Ty], B: Obj[monoidal.Ty], C: Obj[monoidal.Ty],
+            D: Obj[monoidal.Ty], E: Obj[monoidal.Ty]](
+            cls, f: Hom[Self, A, B], g: Hom[Self, B, C], h: Hom[Self, D, E]
+    ) -> AbstractEquation[Hom[Self, Tensor[A, D], Tensor[C, E]]]:
         """
-        Merge :code:`n` copies of a given type :code:`x`.
-
-        Parameters:
-            x : The type to copy.
-            n : The number of copies.
+        The normal form respects composition and tensor: normalising the
+        parts first gives the same normal form as the whole.
         """
-        return cls.copy(x, n).dagger()
-
-    @classmethod
-    def discard(cls, x: monoidal.Ty) -> Diagram:
-        """
-        The discard of an atomic type :code:`x`.
-
-        Parameters:
-            x : The type to discard.
-        """
-        return cls.copy(x, 0)
+        f_, g_, h_ = (d.remove_discarded() for d in (f, g, h))
+        return cls.Equation((f >> g) @ h, (f_ >> g_) @ h_)
 
 
-class Box(symmetric.Box, Diagram):
+@Diagram.extend
+class Box(copydiscard.Box, Diagram):
     """
-    A Markov box is a symmetric box in a Markov diagram.
+    A Markov box is a copy-discard box that is affine, i.e. discarding its
+    output is discarding its input: it need not be deterministic.
 
     Parameters:
         name (str) : The name of the box.
         dom (monoidal.Ty) : The domain of the box, i.e. its input.
         cod (monoidal.Ty) : The codomain of the box, i.e. its output.
-    """
-
-
-class Permutation(symmetric.Permutation, Box):
-    """
-    A permutation in a Markov category.
-
-    Parameters:
-        dom (monoidal.Ty) : The domain, i.e. the wires to permute.
-        perm : The permutation as a :class:`finset.Permutation` or a list.
-    """
-
-
-class Swap(Permutation, symmetric.Swap, Box):
-    """
-    Symmetric swap in a Markov diagram.
-
-    Parameters:
-        left (monoidal.Ty) : The type on the top left and bottom right.
-        right (monoidal.Ty) : The type on the top right and bottom left.
-    """
-
-
-class Trace(symmetric.Trace, Box):
-    """
-    A trace in a Markov category.
-
-    Parameters:
-        arg : The diagram to trace.
-        left : Whether to trace the wires on the left or right.
-
-    See also
-    --------
-    :meth:`Diagram.trace`
-    """
-
-
-class Copy(Box):
-    """
-    The copy of an atomic type :code:`x` some :code:`n` number of times.
-
-    Parameters:
-        x : The type to copy.
-        n : The number of copies.
-    """
-    def __init__(self, x: monoidal.Ty, n: int = 2):
-        assert_isatomic(x, monoidal.Ty)
-        name = f"Copy({x}" + ("" if n == 2 else f", {n}") + ")"
-        Box.__init__(self, name, dom=x, cod=x ** n,
-                     draw_as_spider=True, color="black", drawing_name="")
-
-    def __new__(cls, x: monoidal.Ty, n: int = 2):
-        return super().__new__(cls) if n else\
-            cls.discard_factory.__new__(cls.discard_factory, x)
-
-    def dagger(self) -> Merge:
-        return Merge(self.dom, len(self.cod))
-
-    def __repr__(self):
-        return (
-            factory_name(type(self)) + f"({repr(self.dom)}, {len(self.cod)})")
-
-
-class Merge(Box):
-    """
-    The merge of an atomic type :code:`x` some :code:`n` number of times.
-
-    Parameters:
-        x : The type of wires to merge.
-        n : The number of wires to merge.
-    """
-    def __init__(self, x: monoidal.Ty, n: int = 2):
-        assert_isatomic(x, monoidal.Ty)
-        name = f"Merge({x}" + ("" if n == 2 else f", {n}") + ")"
-        Box.__init__(self, name, dom=x ** n, cod=x,
-                     draw_as_spider=True, color="black", drawing_name="")
-
-    def dagger(self) -> Merge:
-        return Copy(self.cod, len(self.dom))
-
-    def __repr__(self):
-        return (
-            factory_name(type(self)) + f"({repr(self.cod)}, {len(self.dom)})")
-
-
-class Discard(Copy):
-    """
-    The discard of an atomic type :code:`x`.
-
-    Parameters:
-        x : The type to discard.
-    """
-    def __init__(self, x: monoidal.Ty, n: int = 0):
-        if n:
-            raise ValueError(f"A discard has no copies, got n={n}.")
-        super().__init__(x, 0)
-
-
-class Sum(symmetric.Sum, Box):
-    """
-    A markov sum is a symmetric sum and a markov box.
-
-    Parameters:
-        terms (tuple[Diagram, ...]) : The terms of the formal sum.
-        dom (Ty) : The domain of the formal sum.
-        cod (Ty) : The codomain of the formal sum.
-    """
-
-
-class Functor(symmetric.Functor):
-    """
-    A Markov functor is a symmetric functor that preserves copies.
-
-    Parameters:
-        ob_map (Mapping[monoidal.Ty, monoidal.Ty]) :
-            Map from :class:`monoidal.Ty` to :code:`cod.ob`.
-        ar_map (Mapping[Box, Diagram]) : Map from :class:`Box` to :code:`cod`.
-        cod (Category) :
-            The codomain, :code:`Diagram` by default.
+        is_deterministic : Whether copying commutes with the box.
 
     Example
     -------
-
-    We build a functor into python functions.
-
-    >>> x = Ty('x')
-    >>> add = Box('add', x @ x, x)
-    >>> from discopy import python
-    >>> F = Functor({x: int}, {add: lambda a, b: a + b},
-    ...             cod=python.Function)
-    >>> copy = Copy(x)
-    >>> bialgebra_l = copy @ copy >> Id(x) @ Swap(x, x) @ Id(x) >> add @ add
-    >>> bialgebra_r = add >> copy
-    >>> assert F(bialgebra_l)(54, 46) == F(bialgebra_r)(54, 46)
-
-    >>> Equation(bialgebra_l, bialgebra_r, symbol="=").draw(
-    ...     doctest="docs/_static/markov/bialgebra.svg")
-
-    .. image:: /_static/markov/bialgebra.svg
+    >>> p, x = map(Ty, "px")
+    >>> sample = Box("sample", p, x, is_deterministic=False)
+    >>> assert sample.is_affine and not sample.is_deterministic
+    >>> Box("condition", x, Ty(), is_affine=False)
+    Traceback (most recent call last):
+    ...
+    discopy.utils.AxiomError: Every box of markov.Diagram is affine, \
+discarding being natural: condition is not.
     """
-    dom = cod = Diagram
-
-    def __call__(self, other):
-        if isinstance(other, Copy) and hasattr(self.cod, "copy"):
-            return self.cod.copy(self(other.dom), len(other.cod))
-        if isinstance(other, Merge) and hasattr(self.cod, "merge"):
-            return self.cod.merge(self(other.cod), len(other.dom))
-        return super().__call__(other)
+    def __init__(self, *args, is_affine=True, **params):
+        if not is_affine:
+            raise AxiomError(messages.MARKOV_IS_AFFINE.format(
+                "markov.Diagram", args[0] if args else params.get("name")))
+        super().__init__(*args, **params)
 
 
-CMap = cmap.CMap[Diagram]
+@Diagram.extend
+class Equation(copydiscard.Equation):
+    """
+    The equation of Markov diagrams, compared by the hypergraphs of their
+    :meth:`Diagram.remove_discarded`.
 
-Diagram.functor_factory = Functor
-Hypergraph = hypergraph.Hypergraph[Diagram]
-Diagram.copy_factory, Diagram.merge_factory = Copy, Merge
-Diagram.swap_factory = Swap
-Diagram.permutation_factory = Permutation
-Diagram.trace_factory = Trace
-Diagram.discard_factory = Discard
-Diagram.sum_factory = Sum
+    >>> x = Ty("x")
+    >>> f = Box("f", x, x)
+    >>> assert Equation(Copy(x) >> f @ x >> Discard(x) @ x, Id(x))
+    >>> assert Diagram.Equation(Box("s", Ty(), x) >> Discard(x), Id())
+    """
+    up_to = staticmethod(termwise(
+        lambda diagram: diagram.remove_discarded().to_hypergraph()))
+
+
+Map = combinatorial.Map[Diagram]
+Hypergraph = cospan.hypergraph.Hypergraph[Diagram]
 Id = Diagram.id
 
+TermBase = kappa_calculus(Diagram)
+Term = TermBase.Variable | TermBase.Constant | TermBase.Application\
+    | TermBase.Kappa | TermBase.Let
 
-class Equation(symmetric.Equation):
-    """ The :class:`symmetric.Equation` of Markov diagrams. """
-    up_to = staticmethod(Diagram.to_hypergraph)
+Bubble = Box.from_args
+
+export(__name__)
+
+__getattr__ = deprecated_alias(__name__, {"Merge": "discopy.comarkov.Merge"})
