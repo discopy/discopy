@@ -699,6 +699,10 @@ def test_blank_name_draws_no_label(name):
     assert rigid.Box(name, X, X).to_latex() == X.to_latex() == ""
 
 
+def test_crlf_label_draws_as_one_space():
+    assert rigid.Ty("a\r\nb").to_latex() == r"\text{a b}"
+
+
 @pytest.mark.parametrize(
     "name", [" ", "$ $", "&", '"', "`", "a\nb", "a\\b", "a\rb", "$a\nb$"])
 @pytest.mark.parametrize("params", [{}, {"to_tikz": True}, {"format": "typst"}])

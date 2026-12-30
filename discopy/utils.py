@@ -1652,7 +1652,7 @@ def latex_name(name: str) -> str:
         "&": r"\&", "$": r"\$", "\\": r"}\backslash\text{",
         "^": r"}\wedge\text{", "~": r"}\sim\text{"}
     # A newline or a tab draws as a space: mathtext reads none of them.
-    name = re.sub(r"[^\S ]", " ", str(name))
+    name = re.sub(r"\r\n|[^\S ]", " ", str(name))
     if len(name) >= 2 and name[0] == name[-1] == "$"\
             and not re.search(r"(?<!\\)\$", name[1:-1]):
         return "" if name[1:-1].isspace() else name[1:-1]
